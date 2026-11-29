@@ -132,3 +132,60 @@ def test_long_captions_when_the_aux_lists_floats_in_placement_order():
     floats = [{"kind": "figure", "num": "5", "text": "fivshort"}, {"kind": "figure", "num": "4", "text": "fourshort"}]
     tex = r"\caption[Four short]{Four long} text \caption[Fiv short]{Five long}"
     assert [f["text"] for f in use_long_captions(floats, tex)] == ["fivelong", "fourlong"]
+
+
+CLEVEREF_AUX = r"""
+\newlabel{sec:data}{{B.1}{24}{Dataset}{subsection.B.1}{}}
+\newlabel{sec:data@cref}{{[subsection][1][2]B.1}{[1][24][]24}{}{}{}}
+\newlabel{eq:loss}{{5}{6}{Loss}{equation.5}{}}
+\newlabel{eq:loss@cref}{{[equation][5][]5}{[1][6][]6}{}{}{}}
+\newlabel{eqn:opdlm}{{4.2}{7}{ARLM Supervision}{ALC@unique.16}{}}
+\newlabel{eqn:opdlm@cref}{{[subsection][2][4]4.2}{[1][7][]7}{}{}{}}
+\newlabel{fig:panel}{{\caption@xref {??}{ on input line 1406}}{14}{Ablation}{figure.caption.8}{}}
+\newlabel{fig:panel@cref}{{[subsection][3][5]5.3}{[1][10][]14}{}{}{}}
+\newlabel{sub@fig:panel}{{}{14}{Ablation}{figure.caption.8}{}}
+\newlabel{sub@fig:panel@cref}{{[subsection][3][5]5.3}{[1][10][]14}{}{}{}}
+"""
+
+
+def test_cleveref_entries_give_the_type_the_counter_and_the_labels_only_cleveref_resolves(tmp_path):
+    (tmp_path / "main.aux").write_text(CLEVEREF_AUX)
+    labels = parse_aux(str(tmp_path))
+    # the type cleveref wrote is kept apart from the guess made for a section numbered with a letter
+    assert labels["sec:data"] == {"num": "B.1", "type": "appendix", "cref": "subsection", "count": "1", "prefix": "2",
+                                  "tag": False}
+    assert labels["eq:loss"] == {"num": "5", "type": "equation", "cref": "equation", "count": "5", "prefix": ""}
+    # su2026opdlm: a \label in an equation* takes the number of the subsection: no \tag for the equation
+    assert labels["eqn:opdlm"]["num"] == "4.2" and labels["eqn:opdlm"]["tag"] is False
+    # ... and a \label in a sub-figure without caption has a number for \cref only
+    assert labels["fig:panel"] == {"num": "5.3", "type": "subsection", "cref": "subsection", "count": "3",
+                                   "prefix": "5", "tag": False, "only": "cref"}
+    assert "sub@fig:panel" not in labels
+
+
+def test_the_anchor_of_hyperref_tells_an_equation_from_the_theorem_around_it(tmp_path):
+    (tmp_path / "main.aux").write_text(
+        "\\newlabel{eq:a}{{3}{2}{}{equation.0.3}{}}\n"
+        "\\newlabel{eq:tagged}{{$\\star $}{2}{}{AMS.4}{}}\n"
+        # kim2025flexmdm (mathtools showonlyrefs): an equation nobody cites has no number, its label the theorem's
+        "\\newlabel{eq:b}{{C.2}{9}{}{appdefinition.C.2}{}}\n"
+        # pandoc's own LaTeX: \phantomsection before every \label says nothing about the counter
+        "\\newlabel{eq:c}{{7}{4}{}{section*.12}{}}\n"
+        "\\newlabel{eq:d}{{8}{4}}\n")
+    labels = parse_aux(str(tmp_path))
+    assert "tag" not in labels["eq:a"] and "tag" not in labels["eq:tagged"]
+    assert labels["eq:b"]["tag"] is False
+    assert "tag" not in labels["eq:c"] and "tag" not in labels["eq:d"]
+
+
+def test_with_showonlyrefs_only_the_cited_equations_are_numbered(tmp_path):
+    # kim2025flexmdm: the label of an equation nobody cites keeps the number of the section (E.6), even with an
+    # equation anchor; mathtools lists the cited ones as \MT@newlabel
+    (tmp_path / "main.aux").write_text(
+        "\\MT@newlabel{eq:rate}\n"
+        "\\newlabel{eq:rate}{{3}{4}{}{equation.0.3}{}}\n"
+        "\\newlabel{tex2md-eq-3}{{E.6}{30}{Proof}{equation.13}{}}\n"
+        "\\newlabel{sec:proof}{{E.6}{29}{Proof}{subsection.E.6}{}}\n")
+    labels = parse_aux(str(tmp_path))
+    assert "tag" not in labels["eq:rate"]
+    assert labels["tex2md-eq-3"]["tag"] is False and labels["sec:proof"]["tag"] is False

@@ -43,9 +43,12 @@ def test_alignat_argument_and_multline():
     assert out.count("tex2md-eq-") == 2
 
 
-def test_align_with_an_author_label_and_nonumber_is_left_alone():
+def test_align_with_an_author_label_and_nonumber_gets_no_label_of_ours():
+    # the label written on the row without number is the label of the next row, which amsmath numbers: it goes there
     src = r"\begin{align}\label{eq:a}x&=1\nonumber\\y&=2\end{align}"
-    assert labels(src) == src
+    assert labels(src) == r"\begin{align}x&=1\nonumber\\y&=2\label{eq:a}\end{align}"
+    numbered_first = r"\begin{align}\label{eq:a}x&=1\\y&=2\nonumber\end{align}"
+    assert labels(numbered_first) == numbered_first
 
 
 def test_comments_are_not_read_as_equations_labels_or_row_ends():
@@ -66,3 +69,44 @@ def test_latex_shown_in_a_listing_is_not_labelled():
 def test_an_equation_environment_inside_a_macro_definition_is_not_labelled():
     text = "\\newcommand{\\be}{\\begin{equation}}\n\\newcommand{\\ee}{\\end{equation}}\n\\be x \\label{eq:a} \\ee\n"
     assert label_numbered_equations(text) == (text, 1)
+
+
+def test_a_pending_label_goes_to_the_equation_that_numbers_it():
+    # sahoo2025duo: \label and \nonumber in one align. amsmath gives the label to the next equation it numbers
+    # (the PDF prints "(44)" there); a label of ours on it made amsmath drop the author's, and the reference
+    # printed ??. The author's label is moved onto that equation, so its \tag lands where the PDF has the number
+    src = (r"\begin{align}\label{eqn:model} x = \begin{cases} a, & b \nonumber \\ c, & d \end{cases}\end{align} where "
+           r"\begin{align} \beta &= 1, \\ \gamma &= 2 \end{align}")
+    assert labels(src) == (r"\begin{align} x = \begin{cases} a, & b \nonumber \\ c, & d \end{cases}\end{align} where "
+                           r"\begin{align} \beta &= 1, \label{eqn:model}\\ \gamma &= 2 \label{tex2md-eq-1}\end{align}")
+    # a label in align* waits for the next numbered row of an alignment too
+    src = r"\begin{align*} p &\propto q \label{eq:sum} \end{align*} text \begin{align} a &= b \\ c &= d \end{align}"
+    assert labels(src) == (r"\begin{align*} p &\propto q  \end{align*} text "
+                           r"\begin{align} a &= b \label{eq:sum}\\ c &= d \label{tex2md-eq-1}\end{align}")
+    # a row with a label of its own keeps it: amsmath drops the pending one there, and it stays where it was
+    own = r"\begin{align*} a \label{x} \end{align*} \begin{align} b \label{y} \end{align}"
+    assert labels(own) == own
+    # an equation, equation* or \[ \] discards a pending label (TeX Live 2026: \ref prints ??): nothing is moved,
+    # and the next equation gets its label as usual
+    for display in (r"\begin{equation} b \end{equation}", r"\[ b \]", r"\begin{equation*} b \end{equation*}"):
+        src = r"\begin{align*} a \label{x} \end{align*} " + display + r" \begin{align} c \end{align}"
+        want = src.replace(r"b \end{equation}", r"b \label{tex2md-eq-1}\end{equation}")
+        last = "tex2md-eq-2" if "eq-1" in want else "tex2md-eq-1"
+        assert labels(src) == want.replace(r"c \end", r"c \label{" + last + r"}\end")
+    # the optional argument of a row end is not the start of \[ \]
+    out = labels(r"\begin{align*} a \label{x} \\[2pt] b \end{align*} \begin{align} c \end{align}")
+    assert "tex2md-eq" not in out and r"c \label{x}\end{align}" in out
+    # a label nothing takes stays where the author wrote it
+    alone = r"\begin{align*} a \label{x} \end{align*} the end"
+    assert labels(alone) == alone
+
+
+def test_with_autonum_the_labels_of_the_author_stay_where_they_are():
+    # uno2026: autonum numbers a row because it carries a label that is cited. The restated equation has its label
+    # on the row with \nonumber and is not numbered in the PDF; moved to the second row it took number (8)
+    src = r"\begin{align}\label{eqn:psi} & a \nonumber \\ & = b. \end{align} \begin{align} c \end{align}"
+    out, _ = label_numbered_equations(src, pending_labels=False)
+    assert out == src.replace(r"c \end", r"c \label{tex2md-eq-1}\end")
+    # sahoo2025duo: the label on a line of its own must not leave an empty line behind (a \par inside align)
+    src = "\\begin{align}\n    a &= b \\nonumber\n    \\label{eq:post}    \n    \\\\\n    c &= d\n\\end{align}"
+    assert labels(src) == "\\begin{align}\n    a &= b \\nonumber\n    \\\\\n    c &= d\n\\label{eq:post}\\end{align}"

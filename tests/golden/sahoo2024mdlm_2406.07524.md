@@ -8,7 +8,7 @@ marginnote:
   - bookmd5: bf21a535f9d17d14caa0af5c425eb4bb46f4f4b75dc94878ecde81eb4ba02def
     path: "PCIC/Tesis/core/Simple and Effective Masked Diffusion Language Models.pdf"
 source: "arXiv LaTeX, tex2md 0.1"
-converted: 2026-11-22
+converted: 2026-11-29
 ---
 
 # Simple and Effective Masked Diffusion Language Models
@@ -239,14 +239,14 @@ For representation learning, we pre-train models on the C4 dataset (Raffel et al
 |:---|:---|:--:|:--:|
 | *Autoregressive* | Transformer-X Base (Dai et al., 2019) | 0.46B | 23.5 |
 |  | $\text{OmniNet}_T$ (Tay et al., 2021) | 100M | 21.5 |
-| *Diffusion* | BERT-Mouth (Wang & Cho, 2019)$^\dagger$ | 110M | $\leq$<!-- -->142.89 |
-|  | D3PM (absorb) (Austin et al., 2021) | 70M | $\leq$<!-- -->76.90 |
-|  | Diffusion-LM (Li et al., 2022)$^\dagger$ | 80M | $\leq$<!-- -->118.62 |
-|  | DiffusionBert (He et al., 2022) | 110M | $\leq$<!-- -->63.78 |
+| *Diffusion* | BERT-Mouth (Wang & Cho, 2019)$^\dagger$ | 110M | $\leq$142.89 |
+|  | D3PM (absorb) (Austin et al., 2021) | 70M | $\leq$76.90 |
+|  | Diffusion-LM (Li et al., 2022)$^\dagger$ | 80M | $\leq$118.62 |
+|  | DiffusionBert (He et al., 2022) | 110M | $\leq$63.78 |
 |  | SEDD (Lou et al., 2023) (33B tokens) | 110M | $\leq$ 32.79 |
 | *Autoregressive* *(Retrained)* | Transformer (33B tokens) | 110M | 22.32 |
 |  | Transformer (327B tokens) |  | 20.86 |
-| *Diffusion* *(Ours)* | MDLM (33B tokens) | 110M | $\leq$<!-- -->27.04 |
+| *Diffusion* *(Ours)* | MDLM (33B tokens) | 110M | $\leq$27.04 |
 |  | MDLM (327B tokens) |  | $\leq$**23.00** |
 
 #### Likelihood Evaluation
@@ -260,7 +260,7 @@ On LM1B, MDLM outperforms all previous diffusion methods (Table 1). Compared to 
 |                | PPL ($\downarrow$)  |
 |:---------------|:--------------------|
 | AR$^\dagger$   | 17.54               |
-| SEDD$^\dagger$ | $\leq$<!-- -->24.10 |
+| SEDD$^\dagger$ | $\leq$24.10 |
 | MDLM (Ours)    | $\leq$**23.21**     |
 
 We also explore models’ ability to generalize by taking models trained on OWT and evaluating how well they model unseen datasets. We compare the perplexities of our MDLM with SEDD (Austin et al., 2021) and an AR Transformer language model. Our zero-shot datasets include the validation splits of Penn Tree Bank (PTB; (Marcus et al., 1993)), Wikitext (Merity et al., 2016), LM1B, Lambada (Paperno et al., 2016), AG News (Zhang et al., 2015), and Scientific Papers (Pubmed and Arxiv subsets; (Cohan et al., 2018)). Full experimental details are available in Suppl. D.4.
@@ -296,7 +296,7 @@ We find that BERT fine-tuned with MDLM to be a generative model results in stron
 | SSD-LM      |          35.43          |         2473.9         |
 | MDLM (Ours) |        **27.18**        |        **89.3**        |
 
-To test the SAR decoding algorithm presented in Sec. 4.2, we compare to SSD-LM (Han et al., 2022) a diffusion model that was designed to generate blocks of text autoregressively. We generate 200 sequences of length 2048 tokens on a single `3090` GPU and evaluate generative perplexity under a pre-trained GPT-2 (Radford et al., 2019) model. The SSD-LM sequences are generated using blocks of 25 tokens (as implemented in their pre-trained model) and the MDLM sequences are generated using $L' = 512$. In Table 5, we find that in addition to achieving better generative perplexity, MDLM enables $\sim$<!-- -->25-30x faster SAR decoding relative to SSD-LM.
+To test the SAR decoding algorithm presented in Sec. 4.2, we compare to SSD-LM (Han et al., 2022) a diffusion model that was designed to generate blocks of text autoregressively. We generate 200 sequences of length 2048 tokens on a single `3090` GPU and evaluate generative perplexity under a pre-trained GPT-2 (Radford et al., 2019) model. The SSD-LM sequences are generated using blocks of 25 tokens (as implemented in their pre-trained model) and the MDLM sequences are generated using $L' = 512$. In Table 5, we find that in addition to achieving better generative perplexity, MDLM enables $\sim$25-30x faster SAR decoding relative to SSD-LM.
 
 ## 5.2 Masked Diffusion DNA Models
 

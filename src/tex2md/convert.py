@@ -32,7 +32,9 @@ from tex2md.pandoc_recovery import diagnostics as dropped_diagnostics
 from tex2md.postprocess.markdown import (
     cap_heading_levels,
     drop_counter_hacks,
+    drop_math_separators,
     fix_text_math,
+    has_abstract,
     isolate_display_math,
     mathml_to_tex,
     normalize_math_macros,
@@ -40,10 +42,12 @@ from tex2md.postprocess.markdown import (
     resolve_ifthenelse,
     restore_code,
     restore_math_text,
+    single_abstract,
     tidy_math,
 )
 from tex2md.preprocess.braces import BraceRepair, repair_braces
 from tex2md.preprocess.citations import parse_bbl
+from tex2md.preprocess.cleveref import local_cleveref_setup
 from tex2md.preprocess.comments import empty_comments, expand_remaining_inputs, inline_listing_files
 from tex2md.preprocess.equations import label_numbered_equations
 from tex2md.preprocess.macros import local_style_macros
@@ -140,6 +144,7 @@ def label_equations(ws: Workspace):
     if os.path.exists(mark):
         return
     counter = 1
+    move = not numbers_only_what_is_cited(ws.build)
     for dp, _, fns in sorted(os.walk(ws.build)):
         for fn in sorted(fns):
             if fn.endswith(".tex"):
@@ -147,16 +152,80 @@ def label_equations(ws: Workspace):
                 # surrogateescape: a latin-1 source goes back to disk byte for byte, only the labels are added
                 with open(path, encoding="utf-8", errors="surrogateescape") as fh:
                     text = fh.read()
-                new, counter = label_numbered_equations(text, start=counter)
+                new, counter = label_numbered_equations(text, start=counter, pending_labels=move)
                 if new != text:
                     with open(path, "w", encoding="utf-8", errors="surrogateescape") as fh:
                         fh.write(new)
     for dp, _, fns in os.walk(ws.build):
         for fn in fns:
-            if fn.endswith((".aux", ".pdf", ".fdb_latexmk", ".fls")):
+            if fn.endswith((".aux", ".fdb_latexmk", ".fls")) or _compiled_pdf(dp, fn):
                 os.remove(os.path.join(dp, fn))
     with open(mark, "w") as fh:
         fh.write(str(counter - 1))
+
+
+_BY_CITATION = re.compile(r"\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\bautonum\b[^{}]*\}|\bshowonlyrefs\b")
+
+
+def numbers_only_what_is_cited(folder: str) -> bool:
+    """True when the paper numbers an equation only if its label is cited (``autonum``, mathtools'
+    ``showonlyrefs``): which rows carry a label then decides the numbering, and no label may be moved."""
+    for dp, _, fns in os.walk(folder):
+        for fn in fns:
+            if fn.endswith((".tex", ".sty", ".cls")) and _BY_CITATION.search(re.sub(r"(?<!\\)%[^\n]*", "", read(os.path.join(dp, fn)))):
+                return True
+    return False
+
+
+def _compiled_pdf(folder: str, name: str) -> bool:
+    """True for the PDF a .tex of the same name compiles to (``main.pdf`` next to ``main.tex``, which some authors
+    ship). Any other PDF is a figure of the paper: without it a ``wrapfigure`` may never be set, and its
+    ``\\label`` stays undefined (the two ?? of ``hendrycks2021mmlu``)."""
+    return name.endswith(".pdf") and os.path.isfile(os.path.join(folder, name[:-4] + ".tex"))
+
+
+_OUR_LABEL = re.compile(r"\\label\{tex2md-eq-\d+\}")
+_PACKAGE_LINE = re.compile(r"\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}")
+
+
+def _labelling(text: str) -> str:
+    """A .tex file reduced to what the labeller decides: where the labels are. The number in the name of ours
+    depends on the files read before, and ``drop_missing_packages`` rewrites the package lines of a build."""
+    text = _PACKAGE_LINE.sub("", _OUR_LABEL.sub(r"\\label{tex2md-eq}", text))
+    return re.sub(r"\s+", "", text.replace("% tex2md: ", ""))
+
+
+def stale_labels(ws: Workspace) -> bool:
+    r"""True when the cached build was labelled by an earlier version of the labeller: labelling the source again
+    gives other files. A build is kept for good once made, so what an older labelling got wrong stayed in it: a
+    label of ours next to the author's, or on the equation that takes a label amsmath kept pending, makes
+    amsmath drop the author's ("Multiple \label's: label 'X' will be lost") and every ``\ref{X}`` print ?? where
+    the PDF of arXiv has a number (``arriola2025``, ``sahoo2025duo``). Such a build is made again."""
+    if not os.path.exists(os.path.join(ws.build, EQUATION_MARK)):
+        return False
+    log = ""
+    for fn in os.listdir(ws.build):
+        if fn.endswith(".log"):
+            log += read(os.path.join(ws.build, fn))
+    # the same goes for a build made when every .pdf of the copy was deleted, the figures among them: only when
+    # the log shows it cost a reference (most papers number the same with an empty box for a figure)
+    log = log.replace("\n", "")         # (TeX wraps the lines of its log at 79 characters)
+    lost_figures = "not found: using draft setting" in log and "LaTeX Warning: Reference `" in log
+    move = not numbers_only_what_is_cited(ws.src)
+    for dp, _, fns in os.walk(ws.src):
+        for fn in fns:
+            path = os.path.join(dp, fn)
+            built = os.path.join(ws.build, os.path.relpath(path, ws.src))
+            if lost_figures and fn.endswith(".pdf") and not os.path.isfile(built) and not _compiled_pdf(dp, fn):
+                return True
+            if not fn.endswith(".tex") or not os.path.isfile(built):
+                continue
+            with open(path, encoding="utf-8", errors="surrogateescape") as fh:
+                wanted, _ = label_numbered_equations(fh.read(), pending_labels=move)
+            with open(built, encoding="utf-8", errors="surrogateescape") as fh:
+                if _labelling(wanted) != _labelling(fh.read()):
+                    return True
+    return False
 
 
 def latexmk_command(base: str) -> list[str]:
@@ -330,9 +399,9 @@ def postprocess(body):
     # MathML first: it sits in HTML tables, whose backticks must not be taken for inline code below
     body, code = protect_code(mathml_to_tex(cap_heading_levels(body)))     # "$" inside code is not math
     body = fix_text_math(normalize_math_macros(resolve_ifthenelse(body)))
-    body = drop_counter_hacks(restore_math_text(body))
+    body = drop_math_separators(drop_counter_hacks(restore_math_text(body)))
     # tidy first: it joins "$a$$b$", which the display-math pass would otherwise read as the start of a block
-    body = restore_code(isolate_display_math(tidy_math(body)), code)
+    body = restore_code(isolate_display_math(tidy_math(single_abstract(body))), code)
     return re.sub(r"\n{3,}", "\n\n", body)
 
 
@@ -345,7 +414,7 @@ def render_document(meta, aid, ver, mn, body):
              "> Convertido desde la fuente LaTeX de arXiv con tex2md (pandoc). Numeración de secciones, "
              "figuras, tablas y ecuaciones tomada de la compilación del artículo; las figuras se reducen a su leyenda. "
              "Ante cualquier duda, el PDF es la referencia.", ""]
-    if "## Abstract" not in body[:3000]:
+    if not has_abstract(body):       # (the paper's own abstract, when it has one, is the one of the PDF)
         head += ["## Abstract", "", meta["abstract"], ""]
     return "\n".join(head) + "\n" + body.strip() + "\n"
 
@@ -363,6 +432,12 @@ def convert(arg, out, mn, title=None):
     ws = fetch(aid, ver, report)
     if ws is None:
         return report
+    if stale_labels(ws):
+        shutil.rmtree(ws.build)
+        ws = fetch(aid, ver, report)
+        if ws is None:
+            return report
+        report["rebuilt"] = "the cached build was labelled by an earlier version of the equation labeller"
     label_equations(ws)
     compile_latex(ws, report)
     labels = parse_aux(ws.build)
@@ -373,7 +448,8 @@ def convert(arg, out, mn, title=None):
 
     stats = {"unresolved_refs": 0, "unresolved_cites": 0}
     flat = inline_listing_files(flat, ws.bdir)
-    defs = local_style_macros(flat, ws.bdir)
+    # what the paper's own style files hold and pandoc never opens: their macros and their cleveref set-up
+    defs = "\n".join(x for x in (local_cleveref_setup(flat, ws.bdir), local_style_macros(flat, ws.bdir)) if x)
     if defs:
         at = flat.find("\\usepackage")
         flat = flat[:at] + defs + "\n" + flat[at:] if at >= 0 else defs + "\n" + flat

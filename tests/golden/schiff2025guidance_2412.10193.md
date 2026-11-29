@@ -8,7 +8,7 @@ marginnote:
   - bookmd5: efcafbb46d6e52f2aa55397d00a7d7caac4b4172c87f5753a39370b929104e16
     path: "PCIC/Tesis/Text generation/Simple guidance mechanisms for discrete diffusion models.pdf"
 source: "arXiv LaTeX, tex2md 0.1"
-converted: 2026-11-22
+converted: 2026-11-29
 ---
 
 # Simple Guidance Mechanisms for Discrete Diffusion Models
@@ -934,7 +934,7 @@ In this section, we provide more details, e.g., source, train/validation splits,
 |:---|:--:|:--:|:--:|:--:|:--:|
 | Species10 | Base-pair | 12 | 32,768 | No |  |
 | QM9 | Regex (Schwaller et al., 2019) | 40 | 32 | Yes |  |
-| CIFAR10 | Binned Pixel Intensity | 256 | 32$\times$<!-- -->32$\times$<!-- -->3 | No |  |
+| CIFAR10 | Binned Pixel Intensity | 256 | 32$\times$32$\times$3 | No |  |
 | text8 | Character | 35 | 256 | No |  |
 | Amazon | `bert-base-uncased` | 30,522 | 128 | Yes |  |
 | LM1B | `bert-base-uncased` | 30,522 | 128 | Yes |  |
@@ -978,7 +978,7 @@ Training and validation sets were randomly split using 95% / 5%. In Table 10, w
 
 #### QM9 Molecules
 
-The QM9 dataset comes from (Ruddigkeit et al., 2012) and (Ramakrishnan et al., 2014). The dataset is comprised of $\sim$<!-- -->133k small molecules. We process the dataset using the RDKit library (Landrum et al., 2013) to extract ‘canonical’ SMILES string representations and add the annotations for drug-likeness (QED) and ring-counts. The data are tokenized using a regular expression from (Schwaller et al., 2019), which is available here: <https://huggingface.co/yairschiff/qm9-tokenizer>. We used input lengths of 32 tokens (with right-sided padding) for pre-training and generation experiments.
+The QM9 dataset comes from (Ruddigkeit et al., 2012) and (Ramakrishnan et al., 2014). The dataset is comprised of $\sim$133k small molecules. We process the dataset using the RDKit library (Landrum et al., 2013) to extract ‘canonical’ SMILES string representations and add the annotations for drug-likeness (QED) and ring-counts. The data are tokenized using a regular expression from (Schwaller et al., 2019), which is available here: <https://huggingface.co/yairschiff/qm9-tokenizer>. We used input lengths of 32 tokens (with right-sided padding) for pre-training and generation experiments.
 
 Training and validation sets were randomly split using 95% / 5%. For guidance, we use a cutoff of 90$^\text{th}$ percentile for QED / ring count to generate binary labels. This dataset is made available here: <https://huggingface.co/datasets/yairschiff/qm9>.
 
@@ -1057,7 +1057,7 @@ Of note, for CIFAR10, our models are trained for 300K iterations as opposed to 1
 |  | Species10 | QM9 | CIFAR10 | text8 | Amazon | LM1B |
 |:---|:--:|:--:|:--:|:--:|:--:|:--:|
 | Train steps | 30K | 25K | 300K | 1000K | 184K | 1000K |
-| Context size | 32,768 | 32 | 32$\times$<!-- -->32$\times$<!-- -->3 | 256 | 128 | 128 |
+| Context size | 32,768 | 32 | 32$\times$32$\times$3 | 256 | 128 | 128 |
 | Batch size | 32 | 2048 | 512 | 512 | 512 | 512 |
 | LR | $2\mathrm{e}^{-3}$ | $3\mathrm{e}^{-4}$ | $2\mathrm{e}^{-4}$ | $3\mathrm{e}^{-4}$ | $3\mathrm{e}^{-4}$ | $3\mathrm{e}^{-4}$ |
 | Optim. | Adam (0.9, 0.999) | Adam (0.9, 0.999) | Adam (0.9, 0.999) | Adam (0.9, 0.999) | Adam (0.9, 0.999) | Adam (0.9, 0.999) |

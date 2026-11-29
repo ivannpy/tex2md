@@ -42,6 +42,76 @@ function M.SmallCaps(s)
   return s.content
 end
 
+-- \textsubscript{off}, \textsuperscript{th}: pandoc's Markdown writes ~off~ and ^th^, which only pandoc reads
+-- (elsewhere "~" strikes the text through or shows as typed). As inline math they render everywhere:
+-- $_{\text{off}}$, $^{\text{th}}$, and $^{1,2}$ or $^{*}$ for the marks of authors and footnotes.
+local TEXT_ESCAPES = { ["\\"] = "\\textbackslash ", ["{"] = "\\{", ["}"] = "\\}", ["$"] = "\\$", ["%"] = "\\%",
+  ["&"] = "\\&", ["#"] = "\\#", ["_"] = "\\_", ["^"] = "\\^{}", ["~"] = "\\textasciitilde " }
+
+-- The words of some inlines as they go inside \text{...}; nil when they hold more than words.
+local function plain_text(inlines)
+  local out = {}
+  for _, el in ipairs(inlines) do
+    if el.t == "Str" then
+      out[#out + 1] = (el.text:gsub("[\\{}$%%&#_^~]", TEXT_ESCAPES))
+    elseif el.t == "Space" or el.t == "SoftBreak" then
+      out[#out + 1] = " "
+    else
+      return nil
+    end
+  end
+  return table.concat(out)
+end
+
+local function math_of(inlines)
+  local parts, run = {}, pandoc.Inlines({})
+  local function flush()
+    if #run == 0 then return end
+    local raw = pandoc.utils.stringify(run)
+    -- digits and the usual marks are math already; words go in \text
+    parts[#parts + 1] = raw:match("^[%d%s,.+*-]+$") and raw or ("\\text{" .. plain_text(run) .. "}")
+    run = pandoc.Inlines({})
+  end
+  for _, el in ipairs(inlines) do
+    if el.t == "Str" or el.t == "Space" or el.t == "SoftBreak" then
+      run:insert(el)
+    elseif el.t == "Math" then
+      flush()
+      parts[#parts + 1] = el.text
+    elseif el.t == "Emph" or el.t == "Strong" then
+      flush()
+      local words = plain_text(el.content)
+      if words then                       -- *a* -> \textit{a}
+        parts[#parts + 1] = (el.t == "Emph" and "\\textit{" or "\\textbf{") .. words .. "}"
+      else
+        local inner = math_of(el.content)
+        if not inner then return nil end
+        parts[#parts + 1] = (el.t == "Emph" and "\\mathit{" or "\\mathbf{") .. inner .. "}"
+      end
+    elseif el.t == "Span" or el.t == "SmallCaps" then
+      local inner = math_of(el.content)
+      if not inner then return nil end
+      flush()
+      parts[#parts + 1] = inner
+    else
+      return nil            -- a link, a note, code: nothing a formula can hold
+    end
+  end
+  flush()
+  return table.concat(parts)
+end
+
+local function script(mark)
+  return function(el)
+    local body = math_of(el.content)
+    if body == nil or body == "" then return nil end
+    return pandoc.Math("InlineMath", mark .. "{" .. body .. "}")
+  end
+end
+
+M.Subscript = script("_")
+M.Superscript = script("^")
+
 local function empty_cell()
   return pandoc.Cell({}, pandoc.AlignDefault, 1, 1)
 end

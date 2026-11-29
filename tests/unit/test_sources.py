@@ -105,6 +105,63 @@ def test_the_equation_labeller_keeps_the_bytes_of_a_latin1_source(tmp_path):
     assert (build / "a.tex").read_bytes() == b"caf\xe9 \\begin{equation}x\\label{tex2md-eq-1}\\end{equation}"
 
 
+def test_a_build_labelled_by_an_earlier_labeller_is_stale(tmp_path):
+    # arriola2025, sahoo2025duo: "??" in the .md where the PDF of arXiv prints "(3)", "(44)": the build in the cache
+    # had a label of ours where it made amsmath drop the author's, and a build is kept for good
+    import shutil
+
+    from tex2md.convert import Workspace, drop_package, label_equations, stale_labels
+    src, build = tmp_path / "src", tmp_path / "build"
+    (src / "sec").mkdir(parents=True)
+    (src / "main.tex").write_text("\\usepackage[a,\n b]{tocstyle}\n\\begin{equation}x\\end{equation}\n\\input{sec/m}\n")
+    (src / "sec" / "m.tex").write_text("\\begin{align}\\label{eq:a} a \\nonumber \\\\ b \\end{align}\n"
+                                       "\\begin{align} c \\\\ d \\end{align}\n")
+    ws = Workspace(work=str(tmp_path), src=str(src), build=str(build))
+    assert not stale_labels(ws)                                    # no build yet
+    shutil.copytree(src, build)
+    label_equations(ws)
+    assert not stale_labels(ws)                                    # labelled by this version
+    # ... also after a package that is not installed was taken out of the build copy
+    main = build / "main.tex"
+    main.write_text(drop_package(main.read_text(), "tocstyle"))
+    assert "% tex2md:" in main.read_text() and not stale_labels(ws)
+    # as an earlier version did it: the author's label left on the row without number, ours on the next equation
+    (build / "sec" / "m.tex").write_text("\\begin{align}\\label{eq:a} a \\nonumber \\\\ b \\end{align}\n"
+                                         "\\begin{align} c \\label{tex2md-eq-7}\\\\ d \\label{tex2md-eq-8}\\end{align}\n")
+    assert stale_labels(ws)
+    # with autonum the author's label is left on its row (the labelling of before is the right one there)
+    for folder in (src, build):
+        (folder / "main.tex").write_text("\\usepackage{autonum}\n\\begin{equation}x\\end{equation}\n\\input{sec/m}\n")
+    (build / "main.tex").write_text("\\usepackage{autonum}\n\\begin{equation}x\\label{tex2md-eq-1}\\end{equation}\n\\input{sec/m}\n")
+    assert not stale_labels(ws)
+
+
+def test_labelling_a_build_keeps_the_figures_and_drops_only_what_a_compile_writes(tmp_path):
+    # hendrycks2021mmlu: every .pdf of the build was deleted, the figures too; its wrapfigure was never set and
+    # "Figure 6 shows" came out as "?? shows"
+    import shutil
+
+    from tex2md.convert import Workspace, label_equations, stale_labels
+    src, build = tmp_path / "src", tmp_path / "build"
+    (src / "figures").mkdir(parents=True)
+    (src / "main.tex").write_text("\\begin{equation}x\\end{equation}\n")
+    for name in ("main.pdf", "main.aux", "figures/merged_results.pdf"):
+        (src / name).write_bytes(b"%PDF")
+    shutil.copytree(src, build)
+    ws = Workspace(work=str(tmp_path), src=str(src), build=str(build))
+    label_equations(ws)
+    assert (build / "figures" / "merged_results.pdf").exists()
+    assert not (build / "main.pdf").exists() and not (build / "main.aux").exists()      # shipped by the authors
+    assert not stale_labels(ws)
+    # a build of before: the figure is gone, and the log says a reference paid for it
+    (build / "figures" / "merged_results.pdf").unlink()
+    (build / "main.log").write_text("! Package pdftex.def Error: File `figures/merged_results.pdf' not found: using draft setting.\n")
+    assert not stale_labels(ws)                 # an empty box for a figure numbers the same: not worth a compile
+    (build / "main.log").write_text("File `figures/merged_results.pdf' not found: using draft setting.\n"
+                                    "LaTeX Warning: Reference `fig:fullresults' on page 1 undefined on input line 11.\n")
+    assert stale_labels(ws)
+
+
 def test_a_rate_limited_answer_waits_as_long_as_the_server_asks(monkeypatch):
     waits = []
 
@@ -172,7 +229,7 @@ def test_tidy_marker_repairs_what_marker_gets_wrong():
     body = ("<sup>&</sup>lt;sup>1</sup>Nyquist, H.\n\n# A B B A B A B A\n\n## I. INTRODUCTION\n\ntext\n\n"
             "#### II. METHOD\n\n# A. Analysis\n\n#### B. Results\n\n# • Setting 4: separate LRs.\n\n# REFERENCES\n")
     out = tidy_marker(body)
-    assert out.startswith("<sup>1</sup>Nyquist, H.")
+    assert out.startswith("¹ Nyquist, H.")      # (the mark of the footnote, no longer HTML)
     assert [ln for ln in out.split("\n") if ln.startswith("#")] == \
         ["# I. INTRODUCTION", "# II. METHOD", "## A. Analysis", "## B. Results", "# REFERENCES"]
     assert "\nA B B A B A B A\n" in out and "\n• Setting 4: separate LRs.\n" in out
@@ -193,8 +250,8 @@ def test_tidy_marker_md_drops_the_jstor_cover_and_keeps_the_header():
 
 def test_tidy_marker_writes_the_html_of_table_rows_as_markdown():
     from tex2md.sources.pdf import tidy_marker
-    out = tidy_marker("| 10<sup>9</sup> | <b>Ours</b> | $a$<sup>2</sup> | <u>u</u><br/>z |\n\nText <b>kept</b>.\n")
-    assert out == "| 10⁹ | **Ours** | $a^{2}$ | u<br>z |\n\nText <b>kept</b>.\n"
+    out = tidy_marker("| 10<sup>9</sup> | <b>Ours</b> | $a$<sup>2</sup> | <u>u</u><br/>z | <think> |\n\nText <b>bold</b>.\n")
+    assert out == "| 10⁹ | **Ours** | $a^{2}$ | u<br>z | `<think>` |\n\nText **bold**.\n"
 
 
 def test_tidy_marker_turns_labels_into_paragraphs_in_numbered_papers():
@@ -210,6 +267,13 @@ def test_tidy_marker_turns_labels_into_paragraphs_in_numbered_papers():
     out = tidy_marker(body)
     assert out.startswith("Bradley Efron Stanford University\n") and "\n**1. FORWARD PHASE**\n" in out
     assert "\n**COMPUTATION FOR PROCESSOR i**\n" in out and "\n**Pinky**\n" in out and "\n**Term 1:**\n" in out
+
+
+def test_an_appendix_named_examples_is_a_section_not_a_label():
+    from tex2md.sources.pdf import tidy_marker
+    # kuiper2025lad: "# E Inference Examples" (an appendix with its letter) was taken for the label of a sample
+    body = "# 1 Introduction\n\n# 2 Method\n\n# 3 Results\n\n# References\n\n# E Inference Examples\n\n### Small model example\n"
+    assert tidy_marker(body) == body.replace("### Small model example", "**Small model example**")
 
 
 def test_tidy_marker_leaves_unnumbered_papers_alone():

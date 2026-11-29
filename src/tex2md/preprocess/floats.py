@@ -404,7 +404,28 @@ def unnest_tables(text, env="table"):
                 break
         if end is None:
             return text
-        text = text[:outer.start()] + text[outer.end():end.start()] + text[end.end():]
+        # what the outer float holds besides the inner ones: a caption there is the outer float's own (a third
+        # panel without an environment of its own) and needs a float around it, or pandoc drops it
+        pieces, pos, depth, opened = [], outer.end(), 0, outer.end()
+        for m in tok.finditer(text, outer.end(), end.start()):
+            if m.group(1) == "begin":
+                if depth == 0:
+                    opened = m.start()
+                depth += 1
+            else:
+                depth -= 1
+                if depth == 0:
+                    pieces += [(False, text[pos:opened]), (True, text[opened:m.end()])]
+                    pos = m.end()
+        pieces.append((False, text[pos:end.start()]))
+        body = "".join(piece if is_float or not _OWN_CAPTION.search(_OTHER_FLOAT.sub("", piece))
+                       else f"\\begin{{{env}}}{piece}\\end{{{env}}}" for is_float, piece in pieces)
+        text = text[:outer.start()] + body + text[end.end():]
+
+
+_OWN_CAPTION = re.compile(r"\\caption(?![a-zA-Z@*])|\\captionof\s*\{")
+# environments with a caption of their own (the algorithm in the first panel of maddison2014astar)
+_OTHER_FLOAT = re.compile(r"\\begin\{(algorithm\*?|algorithm2e|table\*?|figure\*?|listing|lstlisting)\}.*?\\end\{\1\}", re.S)
 
 
 def unnest_floats(text):

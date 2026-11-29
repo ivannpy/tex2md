@@ -99,7 +99,7 @@ un `\part` baja todas las secciones dos niveles); sin entrada, la etiqueta del e
 el conteo por niveles. El diagnóstico `missing-sections` compara esa tabla con los encabezados del `.md`.
 
 ### 2.3 Verificación
-- `tests/unit/`: reglas, filtro Lua (con pandoc real), CLI, posproceso y 22 conversiones reales («golden»)
+- `tests/unit/`: reglas, filtro Lua (con pandoc real), CLI, posproceso y 25 conversiones reales («golden»)
   que se repiten desde el caché y se comparan byte a byte.
 - `tests/regress.py`: reconvierte toda la biblioteca y compara contra una línea base (`--out DIR` conserva los
   archivos reconvertidos, que es como se regenera la biblioteca sin tocarla hasta revisar el resultado).
@@ -110,12 +110,20 @@ el conteo por niveles. El diagnóstico `missing-sections` compara esa tabla con 
   nadie ha mirado (65, de 2012 a 2025), pasar `audit`, y buscar tres señales: `$` sin pareja por párrafo,
   números decimales del PDF que no están en el `.md`, y palabras de la fuente que no llegan al Markdown (el
   diagnóstico `lost-text`). Cada hallazgo se convierte en una prueba mínima antes de corregirlo.
-- Comprobaciones usadas en las revisiones por muestreo que siguen fuera del paquete: texto del PDF frente al
-  `.md`, títulos, `\tag` frente a «(N)» del PDF.
+- `verify MD [PDF]` (desde el 2026-11-29): compara el texto de un `.md` con la capa de texto de su PDF, para
+  `.md` de LaTeX, de JATS o de marker. Prosa palabra por palabra (palabras, guiones, cifras), texto del PDF que
+  falta en el `.md`, cifras de cada tabla, fórmulas en línea y operadores (solo OCR), e inventario (`\tag`
+  frente a «(N)», leyendas, títulos del índice). Las citas no cuentan: autor-año en el `.md`, números en el PDF.
+  Es heurístico: `error` son cifras cambiadas, bloques de texto ausentes y números que el PDF no imprime; lo
+  demás hay que leerlo contra la página. Sustituye a los prototipos de `tools/verify_pdf/`.
 
 ### 2.4 Qué NO pasa por esta tubería
 Los `.md` de **PDF** (marker) y de **JATS** se generan con otros caminos y **no reciben** las mejoras de
-preprocesado LaTeX. Los 8 existentes no se han reconvertido con la versión actual.
+preprocesado LaTeX. Lo que marker hace mal y se puede reparar sin volver a pasarlo está en `fixmarker`
+(`sources/marker_repairs.py`): solo con el texto, números de ecuación, HTML, columnas vacías, párrafos partidos
+y leyendas puestas como encabezado; con el PDF (`--pdf`), guiones de compuestos y títulos del índice. `verify`
+sirve también para ellos. Lo que ninguna de las dos cosas arregla (símbolos mal leídos en las fórmulas, tablas
+revueltas, texto que marker no reconoció) se corrige a mano con `verify` como guía.
 
 ---
 
@@ -127,20 +135,20 @@ Ordenadas por impacto. «Frecuencia» es sobre los 124 artículos de LaTeX.
 |---|---|---|---|
 | F1 | **Si pandoc no puede leer una construcción, se omite**: un entorno (con nota visible y diagnóstico `dropped-environment`), una definición o una línea del preámbulo (`dropped-definition`); una llave sin cerrar se repara (`unbalanced-braces`). La conversión aún aborta si el error persiste tras 5 reintentos o está fuera de todo lo anterior | no ocurre en la biblioteca ni en los 65 artículos nuevos tras las correcciones (antes abortaban varios: llave sin cerrar, `\centerline{…\par…}`, `\newcolumntype` con `#1`, macros que se expanden a sí mismas, `\global\setlength`) | hueco marcado en el `.md`, o ningún `.md` |
 | F2 | **Comandos sin expandir o inválidos en ecuaciones** (diagnóstico `unknown-math-macro`): macros generadas por programa (`\foreach` + `\csname`), definidas en paquetes sin fuente o con `\NewDocumentCommand` de especificación `e_`; y comandos de texto que KaTeX no admite en matemáticas | 454 usos en 14 archivos (antes 596 en ~35): `\if`/`\fi` (216, sahoo2022), `\vz`/`\vx`/`\gB`… (97, busbridge2025), `\d` (31, liu2022flow), `\filledstar` (30, sahoo2025duo), `\grad` (24, hubotter2026), `\nm` (23, zhang2026). `\textsc`, `\nicefrac` y `\includegraphics` dentro de fórmulas ya se reescriben | la ecuación no se renderiza en un visor de Markdown |
-| F3 | **Ecuaciones sin `\tag`** (diagnóstico `equation-without-tag`, informativo) o con `(??)` por colisión de `\label` | 161 en 15 archivos: 119 son de `campbell2022`, que usa `autonum` (solo numera lo que se cita: no es una falla); el resto, repartido (`uno2026` 16, `shi2024md4` 8…), no se ha revisado una a una. Colisiones de `\label` en `2406.04329` y `2503.09573` | falta el número de alguna ecuación |
+| F3 | **Ecuaciones sin `\tag`** (diagnóstico `equation-without-tag`, informativo) o con `(??)` por colisión de `\label` | 161 en 15 archivos: 119 son de `campbell2022`, que usa `autonum` (solo numera lo que se cita: no es una falla); el resto, repartido (`uno2026` 16, `shi2024md4` 8…), no se ha revisado una a una. Colisiones de `\label` en `2406.04329` y `2503.09573`. **Lo contrario está resuelto** (2026-11-29): un `\tag` que el PDF no imprime, por una etiqueta en `equation*` o por `showonlyrefs`; eran 36 en 12 archivos | falta el número de alguna ecuación |
 | F4 | ~~Tablas con bloques de código dentro de las celdas quedan como HTML~~ **resuelta** el 2026-11-18: las celdas con listas, reglas o varios párrafos se aplanan a una línea, y las tablas de una columna con contenido de bloque pasan a ser sus bloques; `html-residue` queda en 0 en la biblioteca | — | — |
 | F5 | **Líneas `**Figura.**`/`**Tabla.**` sin número** | 21 en 7 archivos (`pan2025demasking` 10, `hu2026elf` 5…): paneles de una figura o tablas sin `\caption` propio en el LaTeX | no es un error de conversión, pero no tienen número que citar |
 | F13 | **Citas sin resolver** (`[@clave]`, diagnóstico `unresolved-citation`) | 87 en `sahoo2022backpropagat` (bibliografía en un formato que no se empareja con las claves) | la cita aparece como clave de pandoc, no como autor o número |
-| F14 | **Referencias `??` reales** (diagnóstico `unresolved-reference`) | 14 en 6 archivos, comprobadas una a una el 2026-11-18: `arriola2025`, `hendrycks2021mmlu`, `lin2021limitations` y `sahoo2025duo` (LaTeX avisa de la referencia indefinida: en `sahoo2025duo` un `\nonumber` deja sin número la ecuación etiquetada), `su2026opdlm` (etiqueta en un `subfigure` con el `\caption` comentado) y `mirzadeh2019takd` (etiqueta de una sección sin número: el PDF deja un hueco). En todas el PDF también muestra `??` | «(??)» en el texto en vez del número, igual que en el PDF |
+| F14 | **Referencias `??` reales** (diagnóstico `unresolved-reference`) | 14 en 6 archivos, comprobadas una a una el 2026-11-18: `arriola2025`, `hendrycks2021mmlu`, `lin2021limitations` y `sahoo2025duo` (LaTeX avisa de la referencia indefinida: en `sahoo2025duo` un `\nonumber` deja sin número la ecuación etiquetada), y `mirzadeh2019takd` (etiqueta de una sección sin número: el PDF deja un hueco). **Las dos de `su2026opdlm` no eran reales** (2026-11-29): la etiqueta está en un `subfigure` sin leyenda, LaTeX no tiene número para ella pero cleveref sí, y el PDF imprime «Section 5.3»; ahora se resuelven. Quedan 12 en 5 archivos; el PDF que compila tex2md también las muestra (o deja el hueco), y LaTeX avisa de la referencia indefinida. Falta cotejarlas con el PDF de MarginNote | «(??)» en el texto en vez del número, igual que en el PDF |
 | F6 | **Fórmulas con trucos de TeX sin equivalente** (`\if…\fi` con argumento opcional, `\foreach`) | `sahoo2022` (`\ifthenelse` ya se resuelve) | fórmula truncada o con un comando inválido |
 | F7 | ~~`audit` da un falso positivo~~ **resuelta** el 2026-11-18: `pan2025demasking` (9 tablas) y `vonrutte2026scaling` (Figura 1) escriben `\caption[]{…}`, y una forma corta vacía deja el flotante fuera del `.aux`; `audit` ya cuenta esos `\caption[]` de la fuente | — | — |
 | F15 | **Texto de la fuente que no llega al `.md`** (diagnóstico `lost-text`): red de seguridad, no prueba | 996 palabras en 19 archivos; casi todo es ruido (opciones de listados y de macros, cabeceras de tablas reordenadas, notas del autor dentro de macros); no se ha mirado uno por uno | posible texto perdido que habría que revisar |
 | F16 | **Fuentes que no se pueden convertir**: TeX plano y LaTeX 2.09 (sin `\documentclass`), envoltorios de PDF (`\includepdf`), envíos que solo tienen PDF | 2 envoltorios de PDF entre los artículos probados | error claro; para esos hay que usar `pdf` (OCR) |
 | F8 | **Dependen de herramientas externas con versiones concretas** | pandoc ≥ 3 (probado con 3.14), `latexmk`, `latexpand`; `uv` solo para `pdf` | la conversión falla si faltan; `doctor` lo avisa |
-| F9 | **marker (PDF) comete errores de OCR** en ecuaciones y tablas | los 7 `.md` de PDF | no son fiables en cifras; el PDF manda |
+| F9 | **marker (PDF) comete errores de OCR** en ecuaciones y tablas | los 24 `.md` de PDF. En `anonymous2026dmopd`, cotejado entero con su PDF el 2026-11-28: subíndices y símbolos cambiados (`p_a` por `p_θ`, `c_i` por `c_j`), signos menos perdidos, «3.781,803» por «3,781,803», tablas de trazas revueltas, texto perdido en un salto de página | no son fiables en cifras ni en fórmulas; el PDF manda. `verify` los señala (`inline`, `operators`, `tables`, `missing`); `fixmarker` no puede corregirlos |
 | F10 | ~~Compilar LaTeX de terceros sin `-no-shell-escape`~~ **resuelta**: `latexmk` se llama con `-no-shell-escape` (probado: `\write18` queda `disabled`) y las 124 conversiones siguen idénticas | — | — |
 | F11 | **Sin caché de versiones del conversor en el `.md`** | `VERSION` sigue en `0.1`; el encabezado no indica con qué versión se generó | no se distingue un `.md` viejo de uno nuevo |
-| F12 | **Parte de las verificaciones sigue siendo manual** | los diagnósticos ya viven en el paquete (`audit`, y desde esta revisión `unbalanced-math` y `lost-text`), pero los scripts de muestreo (cobertura de texto y de números frente al PDF, `\tag` frente a «(N)») siguen fuera del repositorio | esas comprobaciones dependen de que alguien las vuelva a escribir |
+| F12 | **Parte de las verificaciones sigue siendo manual** | los diagnósticos ya viven en el paquete (`audit`, y desde esta revisión `unbalanced-math` y `lost-text`), y desde el 2026-11-29 `verify` (texto, cifras, tablas y `\tag` frente al PDF). ~~Los scripts de muestreo siguen fuera del repositorio~~ **resuelta** | queda manual leer los hallazgos de `verify` contra la página: no decide solo |
 | F17 | ~~Los `.md` de la biblioteca no se habían regenerado con esta versión~~ **resuelta** el 2026-11-17: los 124 de LaTeX se reconvirtieron (la copia anterior se guardó fuera de la biblioteca) y `tests/regress.py` los reproduce idénticos | — | — |
 
 **Reconversión del 2026-11-18** (detalle, causas y cómo reproducir: `HALLAZGOS_2026-11-18.md`): **corregidos**
@@ -154,6 +162,15 @@ después el `unbalanced-math` de `chen2024dforcing`, las `??` que no eran reales
 (`fixmarker`). De §4 quedan los encabezados de marker en documentos sin secciones numeradas (`nvidia2023h100`, un folleto), que se dejan como están.
 
 **Reconversión del 2026-11-22** (`HALLAZGOS_2026-11-22.md`): ecuaciones `$$` dentro de párrafos, citas, listas y cursivas (no se renderizaban en MarginNote/Obsidian), tablas perdidas o en LaTeX crudo, compilaciones fallidas (paquete no instalado, archivo principal en una subcarpeta) y `\newcommandx`: **corregidos**. Quedan la Figura 2 de `heusel2017fid` (`figwindow`), los `.md` de marker sin tocar y la duda de cómo trata MarginNote el texto pegado a `$`.
+
+**Revisión contra el PDF del 2026-11-28** (`HALLAZGOS_2026-11-28.md`): **corregidas** las siete fallas de la ruta LaTeX halladas en `su2026opdlm` (resumen duplicado, `\tag` de una ecuación sin número, «20212», nombres de `\cref`, `??` que cleveref resuelve, `~sub~`/`^sup^`, `<!-- -->`); su reconversión es idéntica al `.md` corregido a mano. Añadidos `verify` y las reparaciones nuevas de `fixmarker`. **Quedan**:
+
+- `\autoref` (hyperref) sigue con los nombres fijos de antes («Section 3.1», «Eq. (3)»): el PDF imprime «subsection 3.1» y «Equation 3» salvo que el artículo redefina `\sectionautorefname` y compañía. No se tocó (23 artículos del caché lo usan).
+- De cleveref no se leen `\crefrangemultiformat`, `\crefalias` escrito en el preámbulo para un tipo propio (el tipo del `.aux` ya trae los alias que estaban activos al etiquetar) ni otros idiomas que el inglés.
+- Un `\today` en la bibliografía («Accessed: \today») sale con la fecha de la conversión: `lee2026fmlm` cambia cada día y no se puede comparar byte a byte.
+- `fixmarker --pdf` solo devuelve el guion cuando el PDF lo decide (el compuesto aparece con guion lejos de un salto de línea y nunca junto). Los demás («eightbenchmark» si «eight-benchmark» solo aparece partido) los lista `verify` y se corrigen a mano.
+- `fixmarker` no reconstruye tablas, no corrige símbolos de OCR ni recupera texto que marker no leyó.
+- La biblioteca tiene un `.md` que el código versionado no reproducía (`zhang2025tcsm`, convertido el 2026-11-24): las dos fallas que lo explicaban (`\cref{{clave}}`, leyenda propia de un `figure*` con figuras anidadas) están corregidas aquí, pero conviene saber con qué copia del código se generó.
 
 **Límites de diseño** (no son fallas a corregir): las imágenes no se extraen; la fidelidad tipográfica
 (posición de figuras, columnas) no se conserva; un `.md` de un artículo con macros muy exóticas puede requerir
@@ -202,8 +219,9 @@ una regla nueva.
    en el `.aux` y como referencia de cómo debería verse una macro que pandoc no expande (F2, F3).
 5. **Procedencia en el encabezado YAML**: versión del conversor y commit, para saber qué `.md` están
    desactualizados (F11). Subir `VERSION` y registrar un «formato de salida».
-6. **Verificación dentro del repositorio**: llevar al paquete (como herramienta de desarrollo, no
-   dependencia) las comprobaciones de cobertura de texto frente al PDF y de `\tag` frente a «(N)» (F12).
+6. ~~**Verificación dentro del repositorio**~~ **hecho** el 2026-11-29: `tex2md verify` (F12). Siguiente paso
+   natural: pasarlo por toda la biblioteca (`verify` por archivo, PDF de MarginNote) y guardar el resumen, y
+   `\autoref` con los nombres de hyperref.
 7. **Pruebas de invariantes sobre las reglas**: aplicar una regla dos veces debe dar lo mismo, y ninguna debe
    perder texto. Habría detectado la mayoría de las regresiones del desarrollo.
 8. **Expansión de macros generadas por programa** (`\foreach`, `\csname`), quizá obteniendo la expansión de la

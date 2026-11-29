@@ -77,9 +77,30 @@ tex2md audit md/ --level warning
 
 Para cada `.md` convertido desde LaTeX compara los números de figuras y tablas con los del PDF compilado (guardado en el caché) y muestra los diagnósticos de su cuerpo. Termina con estado 1 si falta una leyenda o hay un diagnóstico de gravedad `error`. `--level` fija la gravedad mínima que se imprime.
 
+### Comparar un `.md` con su PDF
+
+```sh
+tex2md verify articulo.md articulo.pdf
+tex2md verify md/su2026opdlm_2606.06712.md            # el PDF sale del encabezado
+tex2md verify articulo.md articulo.pdf --only prose,tables --level error --max 0
+```
+
+`audit` mira números; `verify` compara el texto. Lee la capa de texto del PDF (exacta en un PDF compilado con LaTeX) con pypdfium2, en el entorno de marker, y la contrasta con cualquier `.md` convertido, de LaTeX, de JATS o de marker. Sin el segundo argumento usa el PDF de MarginNote que indica el encabezado (`marginnote: path`) y, si no existe, el que tex2md compiló en el caché de arXiv. Termina con estado 1 si hay algún hallazgo de gravedad `error`; `--json` los imprime todos.
+
+| Comprobación | Qué compara | Qué encuentra |
+|---|---|---|
+| `prose` | cada tramo de prosa del `.md` contra el PDF, palabra por palabra | una palabra distinta (`word`), un guion perdido o una raya vuelta guion (`hyphen`), una cifra cambiada (`number`, error): «3.781,803» por «3,781,803» |
+| `missing` | las líneas del PDF contra el `.md` | texto del PDF que no está en el `.md` (`lost-text`; error si son tres líneas seguidas o más). El bloque de autores y afiliaciones sale aparte (`title-block`, info) |
+| `tables` | las cifras de cada tabla contra la página del PDF que la contiene | una cifra que el PDF escribe distinta (`number`, error), cifras que la página no tiene (`only-md`); el mismo contenido leído en otro orden es `order` (info) |
+| `inline` | letras y dígitos de las fórmulas en línea | `c_i` por `c_j`, `p_a` por `p_θ` |
+| `operators` | cuántos − + = < > ≤ ≥ × hay por línea | un signo menos perdido (`minus`); las demás diferencias son ruido (`count`, info) |
+| `inventory` | ecuaciones numeradas, leyendas y títulos de sección | un `\tag{N}` que el PDF no imprime o repetido (error), ecuaciones «(N)» sin `\tag`, figuras o tablas del PDF sin leyenda en el `.md` (error), encabezados en mayúsculas que el índice del PDF escribe en minúsculas |
+
+`inline` y `operators` solo se ejecutan por defecto en los `.md` de marker: las fórmulas de un `.md` de LaTeX son la fuente misma y contra el PDF solo dan ruido (`--only inline` las fuerza). **Las citas no cuentan**: el `.md` las lleva en autor-año aunque el PDF las numere, y las dos formas se quitan antes de comparar. Tampoco se comparan el encabezado que escribe tex2md, los números de línea de una copia para revisión ni los títulos de página.
+
 ### Biblioteca de `.md` (opcional)
 
-`tex2md index DIR` regenera `INDEX.md`, una tabla con todos los `.md` de la carpeta a partir de su encabezado. `tex2md fixmath ARCHIVOS` repite la limpieza de matemáticas sobre `.md` ya convertidos. `tex2md fixmarker ARCHIVOS` repara en `.md` hechos con marker lo que marker hace mal (notas al pie `<sup>&</sup>lt;sup>1</sup>`, la portada de JSTOR, niveles de encabezado con secciones I., II. y subsecciones A., B., y encabezados que son una viñeta, una fila de letras, una frase larga o, en un artículo con secciones numeradas, una etiqueta: el autor, «Example:», los pasos de un algoritmo, las muestras de un apéndice); las conversiones nuevas ya salen así. `tex2md frontmatter ARCHIVO --arxiv ID` añade el encabezado a un `.md` que no lo tiene.
+`tex2md index DIR` regenera `INDEX.md`, una tabla con todos los `.md` de la carpeta a partir de su encabezado. `tex2md fixmath ARCHIVOS` repite la limpieza de matemáticas sobre `.md` ya convertidos. `tex2md fixmarker ARCHIVOS` repara en `.md` hechos con marker lo que marker hace mal sin volver a pasarlo: notas al pie `<sup>&</sup>lt;sup>1</sup>`, la portada de JSTOR, niveles de encabezado con secciones I., II. y subsecciones A., B., encabezados que son una viñeta, una fila de letras, una frase larga o, en un artículo con secciones numeradas, una etiqueta (el autor, «Example:», los pasos de un algoritmo, las muestras de un apéndice); el número de una ecuación que quedó fuera de ella («(7)» en una línea aparte, «$$(21)$$», «… (22)$$») pasa a `\tag{N}`; el HTML de la prosa pasa a Markdown (`<sup>1</sup>` → ¹, `<code>` → código, `10<sup>-5</sup>` → `$10^{-5}$`) y lo que parece una etiqueta sin serlo (`<think>`, `<mask>`) va entre acentos graves para que se vea; se quitan las columnas vacías de las tablas; un párrafo partido por un salto de página, o por la leyenda o la tabla que marker metió en medio, vuelve a ser uno; y las leyendas puestas como encabezado («#### Algorithm 1: …») pasan a negrita. Con `--pdf` (solo, toma el PDF del encabezado; o `--pdf ARCHIVO` para un `.md`) lee además la capa de texto y el índice del PDF: devuelve el guion a los compuestos que lo perdieron al final de una línea («onpolicy» → «on-policy», solo cuando el PDF lo escribe así en otro sitio y nunca junto) y pone el título y el nivel del índice a los encabezados que salieron en mayúsculas por estar en versalitas. `--dry-run` muestra los cambios sin escribir. Una segunda pasada no cambia nada, y lo que ya está bien (o corregido a mano) no se toca. Las conversiones nuevas ya salen así. `tex2md frontmatter ARCHIVO --arxiv ID` añade el encabezado a un `.md` que no lo tiene.
 
 Integración con MarginNote: `--mn BOOKMD5::RUTA` guarda en el encabezado el vínculo con un documento de MarginNote, `tex2md add-mn ARCHIVO BOOKMD5::RUTA` añade otro y `tex2md check DIR` lista los vínculos cuyo PDF ya no existe en la carpeta de MarginNote (`TEX2MD_MN_ROOT`).
 
@@ -123,8 +144,10 @@ Convenciones:
 - Secciones y apéndices con el número que les da el PDF (`# 1 Introduction`, `## A.1 Generic case`).
 - Cada figura se reduce a su leyenda: `**Figura N.** ...`. Las tablas llevan `**Tabla N.**` y son tablas de tuberías; solo caen a HTML las que no caben en ese formato (por ejemplo, con bloques de código en las celdas). Los algoritmos salen como `**Algoritmo N.**` seguido de sus pasos, y los listados de código como `**Listado N.**` y un bloque de código.
 - Ecuaciones como `$...$` y `$$...$$` en LaTeX; las numeradas llevan `\tag{N}` con el número del PDF. Las macros del artículo (`\newcommand`, `\DeclarePairedDelimiter`, paquetes `.sty` locales) se expanden para que la fórmula se pueda dibujar con KaTeX o MathJax.
-- Citas resueltas con la bibliografía compilada (autor-año o número, según el estilo del artículo); la bibliografía se conserva en su sección final.
-- Markdown plano: sin `<div>`, `<span>` ni MathML.
+- Citas resueltas con la bibliografía compilada (autor-año o número, según el estilo del artículo); la bibliografía se conserva en su sección final. Dos obras de los mismos autores y año se distinguen con letra («2021a», «2021b»).
+- Referencias cruzadas con las palabras del PDF: las de `\cref` salen de cómo el artículo configuró cleveref (`capitalise`, `noabbrev`, `\crefname`, `\crefformat`...): «Fig. 2», «section 3», «§3», «Tab. 1».
+- Un único resumen bajo `## Abstract`: el del artículo si lo trae (aunque su plantilla lo rotule «**Abstract:**»), y si no, el de los metadatos de arXiv.
+- Markdown plano: sin `<div>`, `<span>` ni MathML. Los subíndices y superíndices de texto son fórmulas (`OPDLM$_{\text{off}}$`, `5$^{\text{th}}$`), no la sintaxis propia de pandoc (`~off~`, `^th^`).
 - Las etiquetas que genera el conversor (`Figura`, `Tabla`, `Algoritmo`, `Listado`, `Autores` y el aviso bajo el título) están en español; el texto del artículo conserva su idioma.
 
 ## Cómo funciona
@@ -140,7 +163,7 @@ id de arXiv
   -> .md e informe JSON
 ```
 
-- **Compilación.** pandoc no sabe qué número tendrá cada elemento: lo decide la compilación. tex2md compila la fuente una vez (tolerante a errores y con `-no-shell-escape`, porque la fuente es de terceros) y lee del `.aux` los números de secciones, figuras, tablas, ecuaciones y algoritmos, y del `.bbl` la bibliografía. Antes de compilar da una etiqueta propia a cada ecuación numerada que no tenga una, para que el `.aux` registre su número.
+- **Compilación.** pandoc no sabe qué número tendrá cada elemento: lo decide la compilación. tex2md compila la fuente una vez (tolerante a errores y con `-no-shell-escape`, porque la fuente es de terceros) y lee del `.aux` los números de secciones, figuras, tablas, ecuaciones y algoritmos, y del `.bbl` la bibliografía. Antes de compilar da una etiqueta propia a cada ecuación numerada que no tenga una, para que el `.aux` registre su número. La etiqueta que el autor dejó en una fila sin número (`\nonumber`, `align*`) es, para amsmath, la de la siguiente fila numerada de un `align`: se mueve a ella, y ahí no se pone otra (salvo con `autonum` o `showonlyrefs`, donde mover una etiqueta cambiaría qué se numera).
 - **Preprocesado.** Reglas con nombre y orden fijo (`preprocess/pipeline.py`), cada una `texto -> texto` y probada por separado. Resuelven `\ref` y `\cite` a lo que imprime el PDF, expanden macros que pandoc no entiende, normalizan los flotantes (subfiguras, `minipage`, `\captionof`, varias leyendas en un flotante) y reescriben los algoritmos. Otro grupo rescata texto que pandoc descartaría sin avisar: un comando definido en un `.sty` ajeno se traga todos sus argumentos entre llaves, y lo mismo pasa con cajas, colores de celda o listados leídos de archivos.
 - **pandoc y filtros Lua.** Numeran y reescriben figuras, tablas y ecuaciones con los datos del `.aux`. Si pandoc no puede leer una construcción, tex2md localiza el entorno, la definición o la línea del preámbulo que la contiene, la quita y reintenta (hasta 5 veces) en lugar de abortar. Si lo quitado es un entorno, queda una nota visible en el texto.
 - **Posprocesado.** Aísla las ecuaciones de display, restaura el `\text` dentro de las fórmulas, quita comentarios `%` y restos de contadores, y protege los bloques de código de esas limpiezas.
@@ -178,7 +201,7 @@ id de arXiv
 | `TEX2MD_MARKER` | proyecto uv que ejecuta marker | `marker/`, junto a `src/` |
 | `TEX2MD_MN_ROOT` | carpeta Documents de MarginNote | la de iCloud en macOS |
 
-El caché ocupa del orden de 10 MB por artículo. Se puede borrar, pero `audit` y las conversiones sin red dependen de él. Al consultar la API de arXiv se espera al menos 3 s entre peticiones, también entre ejecuciones distintas.
+El caché ocupa del orden de 10 MB por artículo. Se puede borrar, pero `audit` y las conversiones sin red dependen de él. La compilación de cada artículo se guarda y se reutiliza; si una versión nueva del conversor etiquetaría sus ecuaciones de otro modo, o si se compiló cuando se borraban las figuras y eso dejó una referencia sin resolver, se vuelve a compilar sola en la siguiente conversión (el informe lo dice en `rebuilt`). Al consultar la API de arXiv se espera al menos 3 s entre peticiones, también entre ejecuciones distintas.
 
 ## Límites
 
@@ -206,13 +229,14 @@ Estructura de `src/tex2md/`:
 |---|---|
 | `cli.py` | subcomandos |
 | `convert.py` | etapas de `arxiv`: descarga, compilación, aplanado, preprocesado, pandoc, posprocesado, escritura |
-| `sources/` | arXiv (API y e-print), JATS, PDF con marker, Crossref |
+| `sources/` | arXiv (API y e-print), JATS, PDF con marker (`pdf.py`; reparaciones de `fixmarker` en `marker_repairs.py`), Crossref |
 | `build/` | documento principal y lectura del `.aux` |
 | `preprocess/` | LaTeX a LaTeX; `pipeline.py` fija el orden de las reglas |
 | `filters/` | filtros Lua de pandoc; `tex2md.lua` fija el orden de las pasadas |
 | `postprocess/` | limpieza del Markdown |
 | `diagnostics.py`, `pandoc_recovery.py` | diagnósticos tipados y reintento sin lo que pandoc no puede leer |
 | `library/` | encabezado YAML, índice, `audit` y vínculos con MarginNote |
+| `verify/` | `verify`: capa de texto del PDF (`pdftext.py`, vía el entorno de marker), el `.md` por tipos de línea (`mdtext.py`) y las comprobaciones (`checks.py`) |
 
 Para añadir una regla de preprocesado:
 

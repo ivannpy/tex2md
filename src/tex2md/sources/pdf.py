@@ -4,10 +4,12 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 from tex2md.config import MARKER, MODELS
+from tex2md.sources.marker_repairs import _outside_code_and_math, _script, pseudo_tags, repair_with_pdf, text_repairs
 
 
 def marker_body(pdf, mode):
@@ -38,8 +40,14 @@ def marker_body(pdf, mode):
         if re.match(r"(?i)^(abstract|references|bibliography|acknowledge?ments?|appendix)\b", text):
             return "# " + text
         return m.group(1) + " " + text
-    body = re.sub(r"(?m)^(#+) (.+)$", level, body)
-    return tidy_marker(body)
+    body = tidy_marker(re.sub(r"(?m)^(#+) (.+)$", level, body))
+    try:
+        # the text layer of the same PDF settles what OCR cannot: hyphens at line ends, titles in small caps
+        from tex2md.verify.pdftext import read_pdf
+        return repair_with_pdf(body, read_pdf(pdf))
+    except SystemExit as e:
+        print("warning: no repairs from the text of the PDF:", e, file=sys.stderr)
+        return body
 
 
 _ROMAN = re.compile(r"^(?=[IVXL]+\.)(L?X{0,3})(IX|IV|V?I{0,3})\.\s+\S")
@@ -53,23 +61,6 @@ def _false_heading(text):
     return text[:1] in "•·-" or (len(words) >= 4 and single / len(words) >= 0.6) or len(words) > 14
 
 
-_SUP = str.maketrans("0123456789+-=()ni", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ")
-_SUB = str.maketrans("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")
-
-
-def _script(m):
-    """``<sup>x</sup>`` / ``<sub>x</sub>`` of a table cell in Markdown: Unicode when every character has a raised or
-    lowered form, a formula otherwise."""
-    tag, x = m.group(1), m.group(2)
-    table, mark = (_SUP, "^") if tag == "sup" else (_SUB, "_")
-    plain = x.translate(table)
-    if all(c != o for c, o in zip(plain, x)):
-        return plain
-    if re.search(r"[$\\{}]", x):
-        return m.group(0)
-    return "$" + mark + "{\\text{" + x + "}}$"
-
-
 def _table_html(line):
     """The HTML marker writes inside a table row: bold, italics and underline as Markdown, scripts as text."""
     line = re.sub(r"<br\s*/>", "<br>", line)
@@ -79,7 +70,8 @@ def _table_html(line):
     # (a script right after a formula goes into it: "$x$<sup>2</sup>" -> "$x^{2}$", not "$x$$^{..}$")
     line = re.sub(r"\$([^$]+)\$<(su[pb])>([^<$\\]*)</\2>",
                   lambda m: "$" + m.group(1) + ("^" if m.group(2) == "sup" else "_") + "{" + m.group(3) + "}$", line)
-    return re.sub(r"<(su[pb])>([^<]*)</\1>", _script, line)
+    line = re.sub(r"<(su[pb])>([^<]*)</\1>", _script, line)
+    return _outside_code_and_math(line, pseudo_tags)       # "<think>" in a cell is text, not a tag
 
 
 def tidy_marker(body):
@@ -111,7 +103,7 @@ def tidy_marker(body):
             elif re.match(r"(?i)^(references|bibliography|acknowledge?ments?)\b", t):
                 in_roman = False
         out.append(ln)
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(_label_headings(out)))
+    return re.sub(r"\n{3,}", "\n\n", text_repairs("\n".join(_label_headings(out))))
 
 
 _SECTION_NAME = re.compile(r"(?i)^(abstract|references|bibliography|acknowledge?ments?|appendi(x|ces)|contents|summary|"
@@ -144,8 +136,8 @@ def _label_headings(lines):
     for i in heads:
         t, num = plain[i], _number(texts[i])
         level = len(lines[i]) - len(lines[i].lstrip("#"))
-        if num is None and re.match(r"^[A-Z](?:\.[0-9]+)+\.?\s+\S", t):
-            continue                                        # an appendix subsection (B.5.6 Samples)
+        if num is None and re.match(r"^[A-Z](?:\.[0-9]+)+\.?\s+\S|^[A-Z]\.?\s+[A-Z][a-z]", t):
+            continue                                # an appendix (sub)section (B.5.6 Samples, E Inference Examples)
         if num:
             # a step of an algorithm, not a section: back in the numbering, or not ahead of the step before it
             if started and (num[0] < top or (stepping and len(num) == 1 and num[0] <= top)):
@@ -174,25 +166,53 @@ def _label_headings(lines):
 
 
 
-def tidy_marker_md(text):
+def tidy_marker_md(text, pdf=None):
     """``tidy_marker`` on a converted .md: only the body marker wrote, after the front matter and the header this
     package adds (title, authors, the "Convertido desde el PDF con marker" note); and without the repeated title the
-    JSTOR cover hid from the first conversion."""
+    JSTOR cover hid from the first conversion. With the text of its PDF (``pdf``, a ``PdfText``) also the repairs
+    that need it: hyphens of compounds lost at a line end, section titles from the outline."""
     m = re.search(r"(?m)^> Convertido desde el PDF con marker.*\n(?:>.*\n)*\n", text)
     if not m:
         return text
     title = re.search(r'^title: "((?:[^"\\]|\\.)*)"$', text, re.M)
     body = tidy_marker(text[m.end():])
+    if pdf is not None:
+        body = repair_with_pdf(body, pdf)
     if title:
         body = re.sub(r"\A\s*#+ " + re.escape(title.group(1)) + r"\s*\n", "", body, flags=re.I)
     return text[:m.end()] + body.lstrip("\n")
 
 
 def cmd_fixmarker(a):
+    """``--pdf`` alone takes the PDF each file names in its front matter (its MarginNote path); ``--pdf FILE`` is
+    for one .md. ``--dry-run`` prints what would change and writes nothing."""
+    import difflib
+
+    from tex2md.verify.cli import pdf_for
+    from tex2md.verify.pdftext import read_pdf
+    wants_pdf = getattr(a, "pdf", None)
+    if wants_pdf not in (None, "") and len(a.files) > 1:
+        raise SystemExit("--pdf FILE goes with one .md (use --pdf alone to take each PDF from the front matter)")
+    changed = 0
     for f in a.files:
         t = Path(f).read_text(encoding="utf-8")
-        new = tidy_marker_md(t)
-        if new != t:
+        pdf = None
+        if wants_pdf is not None:
+            path = wants_pdf or pdf_for(f, t)[0]
+            if not path:
+                print("no PDF found for", f, "(text-only repairs)")
+            else:
+                pdf = read_pdf(path)
+        new = tidy_marker_md(t, pdf)
+        if new == t:
+            continue
+        changed += 1
+        if getattr(a, "dry_run", False):
+            diff = difflib.unified_diff(t.splitlines(), new.splitlines(), f, f + " (fixed)", lineterm="", n=0)
+            print("\n".join(line[:240] for line in diff))
+        else:
             Path(f).write_text(new, encoding="utf-8")
             print("fixed", f)
+    if getattr(a, "dry_run", False):
+        print(f"{changed} of {len(a.files)} file(s) would change")
     return 0

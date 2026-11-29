@@ -294,3 +294,27 @@ def test_author_tag_is_not_doubled(tmp_path):
     md = convert(tmp_path, r"\begin{equation}\label{eq:x} a = b \tag{$\tau$-leaping}\end{equation}",
                  labels={"eq:x": {"num": "$\\tau$-leaping", "type": "equation"}})
     assert md.count("\\tag") == 1
+
+
+def test_a_label_in_an_unnumbered_equation_is_no_tag(tmp_path):
+    # su2026opdlm: \label inside equation* has the number of the subsection (4.2); the PDF shows no number
+    md = convert(tmp_path, "\\begin{equation*}\n\\label{eqn:opdlm}\n\\mathcal{L} = 1\n\\end{equation*}\n\n"
+                           "\\begin{equation}\\label{eq:ok} a = b\\end{equation}",
+                 labels={"eqn:opdlm": {"num": "4.2", "type": "subsection", "cref": "subsection", "tag": False},
+                         "eq:ok": {"num": "5", "type": "equation", "cref": "equation"}})
+    assert "\\tag{4.2}" not in md and "\\tag{5}" in md and "\\label" not in md
+    # the line the label stood on must not stay empty inside the $$ block
+    first = md.split("$$")[1]
+    assert "\n\n" not in first and "\\mathcal{L} = 1" in first
+
+
+def test_subscripts_and_superscripts_of_text_are_inline_math(tmp_path):
+    # su2026opdlm: "OPDLM~off~" (pandoc's own syntax) is read as a strike-through, or shown as typed
+    md = convert(tmp_path, r"\textbf{OPDLM\textsubscript{off}} and the 5\textsuperscript{th} run, "
+                           r"Name\textsuperscript{1,2}, Model\textsuperscript{*}, x\textsuperscript{$\dagger$}, "
+                           r"H\textsubscript{2}O, a\textsubscript{\textit{easy}}, 100\textsuperscript{a\_b}")
+    assert r"**OPDLM$_{\text{off}}$**" in md and r"5$^{\text{th}}$ run" in md
+    assert r"Name$^{1,2}$" in md and r"Model$^{*}$" in md and r"x$^{\dagger}$" in md and r"H$_{2}$O" in md
+    # brown2020gpt3: an italic letter as a table mark
+    assert r"a$_{\textit{easy}}$" in md and r"100$^{\text{a\_b}}$" in md
+    assert "~" not in md and "^1" not in md

@@ -96,13 +96,35 @@ def use_long_captions(floats, tex):
     return out
 
 
+# what cleveref writes for every label: "[type][counter value][value of the enclosing counter]number as printed"
+_CREF_ENTRY = re.compile(r"\[([^\]]*)\]\[([^\]]*)\]\[([^\]]*)\](.*)", re.S)
+# counters that number an equation ("AMS" is hyperref's anchor of a \tag in a starred environment)
+_EQUATION_COUNTER = re.compile(r"equation|^AMS$|^eq|align|gather|multline|eqnarray|math", re.I)
+_SHOWN = re.compile(r"\\MT@newlabel\{([^{}]*)\}")
+
+
 def parse_aux(build):
+    r"""{key: {num, type, ...}} for every ``\newlabel`` of the compiled document.
+
+    ``type`` is the kind of object, used to name a reference to it. Besides it a label may carry:
+
+    - ``cref``, ``count``, ``prefix``: the type, the counter value and the value of the enclosing counter that
+      cleveref recorded (its ``key@cref`` entry). ``cref`` is cleveref's own word, without the guesses made for
+      ``type`` (a section numbered with a capital letter is taken for an appendix there).
+    - ``tag: False``: the counter behind the label does not number an equation. A ``\label`` in an unnumbered
+      ``equation*`` (or in an equation that mathtools' ``showonlyrefs`` left without number) takes the number of
+      the section or theorem around it, which is no ``\tag`` for the equation.
+    - ``only: "cref"``: LaTeX itself has no number for the label (``\ref`` prints ??) but cleveref does, as for
+      the ``\label`` of a sub-figure without caption: ``\cref`` prints the section it sits in.
+    """
     labels, crefs = {}, {}
+    shown: set[str] = set()      # mathtools' showonlyrefs: the equations some \eqref cites, the only ones numbered
     for dp, _, fns in os.walk(build):
         for f in fns:
             if not f.endswith(".aux"):
                 continue
             t = read(os.path.join(dp, f))
+            shown.update(_SHOWN.findall(t))
             for m in re.finditer(r"\\newlabel(?=\{)", t):
                 key, i = group(t, m.end())     # (may hold braces: "alg:OeMDM{}-train", from \label{alg:\method{}-train})
                 i = skip_ws(t, i)
@@ -118,15 +140,30 @@ def parse_aux(build):
                     else:
                         k += 1
                 if key.endswith("@cref"):
-                    mt = re.match(r"\[([^\]]*)\]", fields[0] if fields else "")
+                    mt = _CREF_ENTRY.match(fields[0] if fields else "")
                     if mt:
-                        crefs[key[:-5]] = mt.group(1)
+                        crefs[key[:-5]] = {"type": mt.group(1), "count": mt.group(2), "prefix": mt.group(3),
+                                           "num": clean_num(mt.group(4))}
                 elif fields and not re.search(r"\?\?|oninputline", fields[0]):
                     # "??oninputline182": label outside any counter (e.g. before \maketitle); skip it
                     labels[key] = {"num": clean_num(fields[0]),
                                    "anchor": fields[3] if len(fields) > 3 else ""}
+    for key, cref in crefs.items():
+        if key not in labels and cref["num"] and cref["type"] and not key.startswith("sub@"):
+            labels[key] = {"num": cref["num"], "anchor": "", "only": "cref"}
     for key, lab in labels.items():
-        typ = crefs.get(key) or lab["anchor"].split(".")[0]
+        cref = crefs.get(key)
+        # the counter the .aux names for the label: cleveref's type, else the prefix of hyperref's anchor
+        counter = (cref["type"] if cref else "") or lab["anchor"].split(".")[0]
+        if cref and cref["type"]:
+            lab.update(cref=cref["type"], count=cref["count"], prefix=cref["prefix"])
+        # ("section*" is the anchor of a \phantomsection, which pandoc's own LaTeX writes before every \label:
+        # it says nothing about the counter)
+        if counter and counter != "section*" and not _EQUATION_COUNTER.search(counter):
+            lab["tag"] = False
+        elif shown and key not in shown:
+            lab["tag"] = False      # an equation nobody cites: showonlyrefs prints no number for it
+        typ = counter
         if not typ:
             pre = key.split(":")[0].lower() if ":" in key else ""
             typ = {"sec": "section", "ssec": "subsection", "app": "appendix", "fig": "figure",

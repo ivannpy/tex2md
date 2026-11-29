@@ -55,3 +55,8 @@ def test_a_key_with_commas_is_one_label():
     stats = {"unresolved_refs": 0, "unresolved_cites": 0}
     out = resolve_refs(r"In Section \ref{section:Language Modeling, Cloze, and Completion Tasks}; \cref{a,b}.", labels, stats)
     assert out == "In Section 3.1; Figures~1 and 2." and stats["unresolved_refs"] == 0
+
+
+def test_a_key_in_double_braces_is_the_key():
+    # zhang2025tcsm: "the objective in~\cref{{eq:cfm_data_loss}}" printed ??
+    assert run(r"in~\cref{{eq:1}} and \eqref{{eq:3}}") == ("in~Eq.~(1) and (3)", 0)

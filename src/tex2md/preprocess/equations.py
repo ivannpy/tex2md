@@ -15,9 +15,14 @@ SINGLE = ("equation", "multline")                       # one number for the who
 MULTI = ("align", "gather", "flalign", "alignat", "eqnarray")   # one number per row
 NUMBERED = "|".join(SINGLE + MULTI)
 
-_BEGIN = re.compile(r"\\begin\{(" + NUMBERED + r")\}(\{\d+\})?")
+# every display amsmath sets, numbered or not: a label left pending is taken by the next one of them
+_DISPLAY = re.compile(r"\\begin\{(" + NUMBERED + r")(\*)?\}(\{\d+\})?|(?<!\\)\\\[")
 _ROW_END = re.compile(r"\\\\\*?(?:\[[^\]]*\])?")
 _BLOCKER = re.compile(r"\\(?:label|tag|notag|nonumber)\b")
+_UNNUMBERED = re.compile(r"\\(?:nonumber|notag)\b")
+_LABEL = re.compile(r"\\label\b")
+_LABEL_ARG = re.compile(r"\\label\s*\{[^{}]*\}")
+_HELD = "\x00tex2md-label-%d\x00"         # stands where a pending label was until its equation is known
 
 
 def _split_rows(body: str) -> list[tuple[int, int]]:
@@ -59,22 +64,68 @@ _IN_DEFINITION = re.compile(r"\\(?:(?:re)?newcommand|providecommand|DeclareRobus
                             r"(?![a-zA-Z@])")
 
 
-def label_numbered_equations(text: str, prefix: str = "tex2md-eq", start: int = 1) -> tuple[str, int]:
-    """Return (text with labels, next free counter). Comments are not read: a commented-out ``\\begin{align}``
-    is no environment, and a ``\\\\`` or a ``\\label`` inside a comment is neither a row end nor a label."""
+def label_numbered_equations(text: str, prefix: str = "tex2md-eq", start: int = 1,
+                             pending_labels: bool = True) -> tuple[str, int]:
+    r"""Return (text with labels, next free counter). Comments are not read: a commented-out ``\begin{align}``
+    is no environment, and a ``\\`` or a ``\label`` inside a comment is neither a row end nor a label.
+
+    amsmath keeps the ``\label`` of a row it does not number (``\nonumber``, ``align*``) and gives it to the
+    next numbered row of an alignment: ``\ref`` then prints the number of that row (checked with TeX Live 2026;
+    an ``equation`` or ``\[ \]`` in between discards the label, and the reference prints ??). A label of ours on
+    that row would make amsmath drop the author's ("Multiple \label's ... will be lost") and the reference
+    print ?? where the PDF has a number. So the row that takes a pending label gets none of ours, and the
+    author's label is moved onto it: LaTeX numbers it the same, and the ``\tag`` lands on the row the PDF numbers.
+
+    ``pending_labels=False`` leaves the author's labels where they are: with ``autonum`` or mathtools'
+    ``showonlyrefs`` a row is numbered because it carries a label that is cited, and moving one would number
+    another equation (``uno2026``)."""
     seen = _blank_comments(text)      # same offsets as ``text``
     verbatim = protected_spans(text, math=False)
-    out, pos, n = [], 0, start
+    out: list[str] = []
+    pos, n = 0, start
+    held: list[str] = []              # what goes where each pending label was: the label again, or nothing
+    pending: int | None = None        # index in ``held`` of the author's label that waits for the next display
+
+    def hold(body: str, visible: str) -> tuple[str, int | None]:
+        """Take the only ``\\label{..}`` of an unnumbered row (or starred environment) out of ``body``, leaving a
+        mark where it was. Returns (body, index of the label) or (body, None) when there is not exactly one."""
+        found = list(_LABEL_ARG.finditer(visible))
+        if len(found) != 1:
+            return body, None
+        a, b = found[0].span()
+        held.append(body[a:b])
+        return body[:a] + _HELD % (len(held) - 1) + body[b:], len(held) - 1
+
+    def take() -> str:
+        """The pending label, to be written on the equation that numbers it."""
+        nonlocal pending
+        label, held[pending] = held[pending], ""        # type: ignore[index]
+        pending = None
+        return label
+
+    def finish() -> tuple[str, int]:
+        done = "".join(out)
+        # a label that stood on a line of its own and has moved takes its line with it: an empty line inside an
+        # alignment is a paragraph break, which TeX does not accept there
+        done = re.sub(r"(?m)^[ \t]*\x00tex2md-label-(\d+)\x00[ \t]*\n",
+                      lambda k: k.group(0) if held[int(k.group(1))] else "", done)
+        return re.sub(r"\x00tex2md-label-(\d+)\x00", lambda k: held[int(k.group(1))], done), n
+
     while True:
-        m = _BEGIN.search(seen, pos)
+        m = _DISPLAY.search(seen, pos)
         if not m:
             out.append(text[pos:])
-            return "".join(out), n
-        env = m.group(1)
-        end = re.compile(r"\\end\{" + env + r"\}").search(seen, m.end())
+            return finish()
+        if not m.group(1):            # \[ ... \]: a pending label is discarded here
+            pending = None
+            out.append(text[pos:m.end()])
+            pos = m.end()
+            continue
+        env, starred = m.group(1), bool(m.group(2))
+        end = re.compile(r"\\end\{" + env + (r"\*" if starred else "") + r"\}").search(seen, m.end())
         if not end:
             out.append(text[pos:])
-            return "".join(out), n
+            return finish()
         line = seen[seen.rfind("\n", 0, m.start()) + 1:m.start()]
         if span_at(verbatim, m.start()) or _IN_DEFINITION.search(line):
             # LaTeX shown as an example in a listing, or the body of a macro (\newcommand{\be}{\begin{equation}}
@@ -84,20 +135,37 @@ def label_numbered_equations(text: str, prefix: str = "tex2md-eq", start: int = 
             pos = end.start()
             continue
         body, visible = text[m.end():end.start()], seen[m.end():end.start()]
-        if env in SINGLE:
+        if starred:
+            # align* and the like number nothing, so a label in them is left pending; equation* discards one
+            if env in SINGLE:
+                pending = None
+            elif pending_labels and _LABEL.search(visible) and not re.search(r"\\tag\b", visible):
+                body, pending = hold(body, visible)
+        elif env in SINGLE:
+            pending = None            # an equation discards a pending label: it never gets a number
             if not _BLOCKER.search(visible):
                 body += f"\\label{{{prefix}-{n}}}"
                 n += 1
-        elif re.search(r"\\(?:label|tag)\b", visible) and re.search(r"\\(?:nonumber|notag)\b", visible):
-            pass   # amsmath moves the author's label around here ("Multiple \label's"): do not add ours
         else:
+            # (with an author's label and a \nonumber in the same environment amsmath moves the label around:
+            # none of ours there, as before)
+            hands_off = bool(re.search(r"\\(?:label|tag)\b", visible)) and bool(_UNNUMBERED.search(visible))
             parts, row_start = [], 0
             for cut, after in _split_rows(visible):
-                content = body[row_start:cut]
+                content, row = body[row_start:cut], visible[row_start:cut]
                 # (a row never ends inside a comment: the cut was found in the text without comments)
-                if visible[row_start:cut].strip() and not _BLOCKER.search(visible[row_start:cut]):
-                    content += f"\\label{{{prefix}-{n}}}"
-                    n += 1
+                if row.strip():
+                    if _UNNUMBERED.search(row):
+                        if pending_labels and _LABEL.search(row):
+                            content, pending = hold(content, row)
+                    elif pending is not None:
+                        if re.search(r"\\(?:label|tag)\b", row):
+                            pending = None
+                        else:
+                            content += take()               # the pending label takes the number of this row
+                    elif not hands_off and not _BLOCKER.search(row):
+                        content += f"\\label{{{prefix}-{n}}}"
+                        n += 1
                 parts.append(content + body[cut:after])
                 row_start = after
             body = "".join(parts)

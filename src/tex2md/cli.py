@@ -9,6 +9,8 @@
     index        rebuild INDEX.md of a library directory
     audit        compare figures/tables of each .md with the compiled PDF
     fixmath      re-run the math clean-up on converted .md
+    fixmarker    repair what marker gets wrong in converted .md
+    verify       compare a converted .md with the text of its PDF
     doctor       verify the external tools and data directories
 """
 from __future__ import annotations
@@ -92,6 +94,11 @@ def cmd_fixmarker(a):
     return run(a)
 
 
+def cmd_verify(a):
+    from tex2md.verify.cli import cmd_verify as run
+    return run(a)
+
+
 def cmd_doctor(a):
     from tex2md.doctor import run_doctor
     return run_doctor()
@@ -150,9 +157,23 @@ def build_parser():
     p = sub.add_parser("fixmath", help="re-run the math clean-up on converted .md")
     p.add_argument("files", nargs="+")
     p.set_defaults(fn=cmd_fixmath)
-    p = sub.add_parser("fixmarker", help="repair what marker gets wrong in converted .md (escaped <sup>, JSTOR cover, headings)")
+    p = sub.add_parser("fixmarker", help="repair what marker gets wrong in converted .md (equation numbers, HTML, "
+                                         "headings, split paragraphs; with --pdf also hyphens and section titles)")
     p.add_argument("files", nargs="+")
+    p.add_argument("--pdf", nargs="?", const="", metavar="FILE",
+                   help="also the repairs that read the PDF; without FILE, the PDF of each front matter (MarginNote)")
+    p.add_argument("--dry-run", action="store_true", help="print the changes, write nothing")
     p.set_defaults(fn=cmd_fixmarker)
+    p = sub.add_parser("verify", help="compare a converted .md with the text of its PDF")
+    p.add_argument("md")
+    p.add_argument("pdf", nargs="?", help="default: the MarginNote PDF of the front matter, else the PDF compiled "
+                                          "in the arXiv cache")
+    p.add_argument("--only", metavar="CHECKS", help="comma-separated: prose,missing,tables,inline,operators,inventory")
+    p.add_argument("--level", choices=["error", "warning", "info"], default="warning",
+                   help="lowest severity to print (default: warning)")
+    p.add_argument("--max", type=int, default=40, metavar="N", help="findings printed per check (0: all; default 40)")
+    p.add_argument("--json", action="store_true", help="print every finding as JSON")
+    p.set_defaults(fn=cmd_verify)
     p = sub.add_parser("doctor", help="verify external tools and data directories")
     p.set_defaults(fn=cmd_doctor)
     return ap

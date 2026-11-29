@@ -8,7 +8,7 @@ marginnote:
   - bookmd5: 3694727177d530e85c6424b9dec81632aefb05139e1288e8e8c23e1599a47acf
     path: "PCIC/Tesis/Text generation/Nemotron-Labs-Diffusion- A Tri-Mode Language Model Unifying Autoregressive, Diffusion, and Self-Speculation Decoding.pdf"
 source: "arXiv LaTeX, tex2md 0.1"
-converted: 2026-11-22
+converted: 2026-11-29
 ---
 
 # Nemotron-Labs-Diffusion: A Tri-Mode Language Model Unifying Autoregressive, Diffusion, and Self-Speculation Decoding
@@ -302,7 +302,7 @@ We conduct a speed-of-light (SOL) analysis to quantify the maximum acceptance ra
 
 We apply recursive dynamic compaction to $713$ SPEED-Bench \[1\] samples spanning 11 categories on the diffusion mode of Nemotron-Labs-Diffusion-8B (instruct), sweeping the block length $B \in \{4, 8, 16, 32\}$. We also report the average accuracy achieved by SOL under different block lengths on the 10 instruct LM benchmarks in Sec. 6.1 to understand their impact.
 
-**Observations on diffusion SOL.** From Tab. 4, we observe that (1) The diffusion mode exhibits substantial intrinsic parallelism: the SOL acceptance rate reaches $7.60\times$ on average and exceeds $10\times$ on multilingual and coding content at $B=32$, and grows nearly linearly with $B$, from $2.89\times$ at $B=4$ to $7.60\times$ at $B=32$. (2) Confidence-based sampling, by contrast, achieves only $\sim$<!-- -->3$\times$ TPF at comparable accuracy in the block-$32$ diffusion-mode results of Sec. 6.1, leaving a notable gap to the $7.60\times$ SOL ceiling. This indicates that confidence-based sampling is far from optimal and that there is substantial headroom for better-designed samplers to capture. (3) Per-category SOL spans a $\sim$<!-- -->3.2$\times$ range, from $3.49\times$ on roleplay to $11.26\times$ on multilingual content. We hypothesize this reflects token-level entropy: templated content has more positions that are confidently determined by partial context, while open-ended generation does not. If this holds, samplers that adapt to the local content type could exploit this variance. (4) A moderately small block length achieves the best accuracy, while larger block lengths degrade it. The trade-off between benchmark accuracy and efficiency, i.e., acceptance rate, indicates that improving diffusion performance under larger block lengths is a critical direction.
+**Observations on diffusion SOL.** From Tab. 4, we observe that (1) The diffusion mode exhibits substantial intrinsic parallelism: the SOL acceptance rate reaches $7.60\times$ on average and exceeds $10\times$ on multilingual and coding content at $B=32$, and grows nearly linearly with $B$, from $2.89\times$ at $B=4$ to $7.60\times$ at $B=32$. (2) Confidence-based sampling, by contrast, achieves only $\sim$3$\times$ TPF at comparable accuracy in the block-$32$ diffusion-mode results of Sec. 6.1, leaving a notable gap to the $7.60\times$ SOL ceiling. This indicates that confidence-based sampling is far from optimal and that there is substantial headroom for better-designed samplers to capture. (3) Per-category SOL spans a $\sim$3.2$\times$ range, from $3.49\times$ on roleplay to $11.26\times$ on multilingual content. We hypothesize this reflects token-level entropy: templated content has more positions that are confidently determined by partial context, while open-ended generation does not. If this holds, samplers that adapt to the local content type could exploit this variance. (4) A moderately small block length achieves the best accuracy, while larger block lengths degrade it. The trade-off between benchmark accuracy and efficiency, i.e., acceptance rate, indicates that improving diffusion performance under larger block lengths is a critical direction.
 
 **Tabla 4.** Per-category SOL acceptance ratio on SPEED-Bench under recursive dynamic compaction. Benchmark accuracy is averaged over 10 instruct LM benchmarks in Sec. 6.1.
 
@@ -457,8 +457,8 @@ We evaluate across scientific QA and instruction following (GPQA, IFEval, MMLU),
 | Dimple | Diff. | 74.4 | 63.4 | 37.7 | 45.2 | 23.8 | 12.4 | 42.3 | 55.4 | 1 | 44.3 |
 | LLaDA-V-8B | Diff. | **77.8** | 78.3 | 83.9 | 48.6 | **35.2** | 18.6 | 59.7 | **63.2** | 1 | 58.2 |
 |  | AR | 75.0 | **81.3** | **89.2** | 50.3 | 32.6 | **24.3** | **60.4** | 62.6 | 1 | **59.5** |
-|  | Diff. | 74.7 | 76.6 | 88.3 | **50.4** | 31.7 | 22.2 | 58.5 | 60.3 | 2.46 all samples 2.80 tok${>}$<!-- -->100 3.15 tok${>}$<!-- -->200 | 57.9 |
-| **Nemotron-Labs** **-Diffusion** **-VLM-8B** | Linear SS | 74.9 | 81.2 | 89.3 | 50.0 | 32.8 | 24.1 | 60.7 | 62.4 | 3.63 all samples 6.03 tok${>}$<!-- -->100 7.45 tok${>}$<!-- -->200 | 59.4 |
+|  | Diff. | 74.7 | 76.6 | 88.3 | **50.4** | 31.7 | 22.2 | 58.5 | 60.3 | 2.46 all samples 2.80 tok${>}$100 3.15 tok${>}$200 | 57.9 |
+| **Nemotron-Labs** **-Diffusion** **-VLM-8B** | Linear SS | 74.9 | 81.2 | 89.3 | 50.0 | 32.8 | 24.1 | 60.7 | 62.4 | 3.63 all samples 6.03 tok${>}$100 7.45 tok${>}$200 | 59.4 |
 
 **Improve diffusion decoding with a better sampler.** We evaluate the effectiveness of the proposed sampler in Sec. 3.2. We apply it on top of our instruct model with a block size of 32 and report the average accuracy across all ten tasks under different denoising thresholds to obtain the accuracy–TPF trade-off. As shown in Fig. 8, the trained sampler shifts the entire Pareto frontier upward, delivering higher TPF at the same accuracy (e.g., 1.3$\times$ TPF) or higher accuracy at the same TPF (e.g., +10.6% accuracy). The improvements from this simple design suggest that part of the gap between the realized diffusion-mode TPF and the SOL ceiling in Sec. 4 can be closed by learning the acceptance policy itself.
 
