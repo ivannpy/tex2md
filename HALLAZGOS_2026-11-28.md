@@ -91,7 +91,10 @@ Reglas para tocar la biblioteca (`~/Documents/MindBooksBreakdown/md/`, sin git):
 ## 4. Estado (2026-11-29)
 
 Hecho en la rama `fix/hallazgos-2026-11-28` (detalle en `CHANGELOG.md`, entrada del 2026-11-29). `make check`
-(391 pruebas) y `make regress` (25 golden) pasan. **La biblioteca no se ha tocado.**
+(400 pruebas) y `make regress` (25 golden y la lectura de un PDF) pasan. **Biblioteca:** copiados los 208 `.md`
+de LaTeX de la primera reconversión (con permiso del usuario; copia previa en
+`~/Documents/MindBooksBreakdown_md_backup_2026-11-29`); una segunda tanda de 34 espera confirmación (ver
+«Pendiente»).
 
 ### §1, ruta LaTeX: las siete, corregidas
 
@@ -105,7 +108,7 @@ nuevo (208 cambian):
 | 2 | Sin `\tag` cuando la etiqueta no numera la ecuación (tipo de cleveref, ancla de hyperref, `showonlyrefs`) | 36 en 12 `.md`, todas comprobadas contra el PDF compilado: `kim2025flexmdm` 24 (`showonlyrefs`), `benton2022` 2, y una en `busbridge2025distillation`, `christopher2024specdiff`, `gafni2022makeascene`, `hong2026oemdm`, `hong2026udmtime`, `jin2025forecasting`, `liu2025tidar`, `nichol2021glide`, `su2026opdlm`, `tae2025tess2`. De la lista de §1.2, los demás numeran por sección de verdad y conservan sus `\tag` |
 | 3 | `\natexlab{2}` → «2021a» / «2021b» | solo `su2026opdlm` |
 | 4 | Nombres de `\cref` según la configuración de cleveref del artículo (`preprocess/cleveref.py`) | 2 650 referencias en 100 `.md`. Verificado contra los PDF: «Tab. 1» (`zeng2025diffusionvl`), «§A» y «equation (3)» (`wu2023ardiffusion`), «§§A and B» y «Equation 2» (`zheng2023reparameteri`) |
-| 5 | `\cref` a una etiqueta que solo cleveref resuelve | las 2 de `su2026opdlm`. Las otras 12 (`arriola2025` 3, `hendrycks2021mmlu` 2, `lin2021limitations` 1, `mirzadeh2019takd` 1, `sahoo2025duo` 3… ) siguen: LaTeX avisa de la referencia indefinida y el PDF que compila tex2md también imprime `??` (o el hueco). **Falta cotejarlas con el PDF de MarginNote** |
+| 5 | `\cref` a una etiqueta que solo cleveref resuelve | las 2 de `su2026opdlm`. De las otras 12, cotejadas con los PDF (MarginNote y `pdf/`), **8 tampoco eran reales** y venían de tex2md: `arriola2025` 3 «(3)», `sahoo2025duo` 3 «(44)», `hendrycks2021mmlu` 2 «Figure 6» (ver «Las `??`», abajo) |
 | 6 | `\textsubscript`/`\textsuperscript` → fórmula en línea (filtro Lua) | 2 164 en 31 `.md` (los 6 de `~x~` y 27 de `^x^`) |
 | 7 | `$…$<!-- -->2` → `$…$2`, como en la corrección a mano | 2 127 en 131 `.md` |
 
@@ -125,25 +128,54 @@ símbolos de OCR no se pueden automatizar).
 **Sobre `anonymous2026dmopd.md` corregido a mano**, `fixmarker` (sin PDF) propone exactamente 2 cambios y no
 toca nada más: une dos párrafos que la revisión a mano no vio partidos («…$c_{bti}$ vanishes» / «while $a_{bt}$
 increases linearly…», y «…the wide gap across all three» / «iteration budgets on AIME24 at 8K.»). Con `--pdf`
-no se ha podido probar: falta permiso para leer el PDF de MarginNote.
+y el PDF de MarginNote propone los mismos 2 y ninguno más; el PDF confirma que los dos son cortes de página.
+No se aplicaron (el archivo no se toca sin que el usuario lo pida). Sobre la versión previa, con `--pdf` las
+líneas distintas de la corregida a mano bajan de 865 a 458 y los encabezados salen como en el PDF.
 
 ### §3, verificador
 
 `tex2md verify <md> [<pdf>]` (`src/tex2md/verify/`): `prose`, `missing`, `tables`, `inline`, `operators`,
 `inventory`. Probado con los 365 `.md` de LaTeX contra el PDF compilado en el caché (55 s, sin fallos) y con
-`anonymous2026pathkl` (marker) contra su PDF de `pdf/`. No se portaron `trace2.py` ni `render.py`.
+`anonymous2026pathkl` (marker) contra su PDF de `pdf/`. Contra su PDF de MarginNote, los dos `.md` corregidos
+a mano (`su2026opdlm`, `anonymous2026dmopd`) dan 0 errores. No se portaron `trace2.py` ni `render.py`.
+
+### Las `??` que el PDF no tiene
+
+El `CLAUDE.md` de la biblioteca las daba por reales. Cotejadas con los PDF, 10 de las 14 las ponía tex2md:
+
+| Artículo | El PDF imprime | Causa | Estado |
+|---|---|---|---|
+| `su2026opdlm` (2) | «Section 5.3» | etiqueta que solo cleveref resuelve | corregido |
+| `arriola2025` (3) | «(3)» | la compilación del caché llevaba una etiqueta nuestra del 2026-11-16 junto a la del autor; amsmath descarta la del autor | corregido: el caché rehace la compilación que el etiquetador actual etiquetaría distinto (`stale_labels`) |
+| `sahoo2025duo` (3) | «(44)» | la etiqueta del autor está en una fila con `\nonumber`; amsmath la guarda y se la da a la siguiente fila numerada de un `align`, donde estaba la nuestra | corregido: la del autor se mueve a esa fila y ahí no se pone otra; el `\tag{44}` cae en la fila que numera el PDF |
+| `hendrycks2021mmlu` (2) | «Figure 6» | se borraban todos los `.pdf` de la copia de compilación, también las figuras; un `wrapfigure` quedaba sin componer | corregido: solo se borra el PDF que compila un `.tex` del mismo nombre |
+| `lin2021limitations` (1) | «equation (1)» | como `sahoo2025duo`, pero la etiqueta (`align*` de `rlm.tex`) y la fila que la numera (`appendix.tex`) están en archivos distintos | **sin corregir** (`ROADMAP.md` F14) |
+| `mirzadeh2019takd` (1) | un hueco | etiqueta de una sección sin número | real |
+| `qian2026ctopd` (1), `zhang2025tcsm` (1) | «??» | del artículo (añadidos a la biblioteca después) | reales |
+
+Mover la etiqueta del autor tuvo dos regresiones, vistas al comparar con los PDF y corregidas antes de copiar
+nada: con `autonum` una fila se numera porque lleva una etiqueta citada (`uno2026`: la ecuación repetida del
+apéndice tomó el número 8 y las demás se corrieron), y una macro que esconde un `\tag`
+(`\eqnr`, `\numberthis`) numera una fila de `align*` (`kingma2014vae`: «eq. (3)» salió «(5)»). En los dos
+casos la etiqueta ya no se mueve (`labeller_options`).
 
 ### Pendiente
 
-1. **Permiso para leer los PDF de MarginNote**, para: `verify` de `su2026opdlm` y `anonymous2026dmopd` contra
-   su PDF real, `fixmarker --pdf` sobre una copia de `anonymous2026dmopd.md` (debe dejarlo igual salvo los dos
-   párrafos), y las 12 `??`.
-2. **Copiar a la biblioteca** (tras copia previa y confirmación): los 208 `.md` de LaTeX de
-   `/tmp/tex2md_md_nuevo_2026-11-29` cuyo cuerpo cambia (`su2026opdlm` ya es igual y no hace falta copiarlo; en
-   `lee2026fmlm`, además de los nombres de `\cref`, cambia la fecha de un `\today` de la bibliografía). Los de marker
-   (`/tmp/tex2md_marker_fix_2026-11-29`, solo reparaciones de texto) son opcionales, y `anonymous2026dmopd.md`
-   no se copia salvo que se quieran sus dos párrafos unidos. Qué cambia: `/tmp/tex2md_cambios_2026-11-29.txt`.
-3. Lo que `verify` encuentra y no es de este trabajo: teoremas numerados 1, 2, 3 donde el PDF dice 4.1, 4.2
+1. **Segunda tanda para la biblioteca: 34 `.md`, sin copiar, espera confirmación.** Salen de rehacer las
+   compilaciones del caché (la primera tanda se aprobó y copió antes). Respecto a la biblioteca de hoy: las 8
+   `??` de arriba pasan a ser los números del PDF (`arriola2025`, `sahoo2025duo`, `hendrycks2021mmlu`, que
+   además recupera el número de la Figura 6); 11 ecuaciones que el PDF numera reciben su `\tag`
+   (`gong2022diffuseq` 17, 25, 26; `bonnaire2025diffusion` 48, 209, 210; `olmo2025olmo3` 1, 2;
+   `arriola2026set` 25; `ding2026did` 91; `xu2024energy` 15; todas comprobadas en el PDF); y en 25 archivos
+   más lo único que cambia es que un `\tag` pasa a la fila que el PDF numera (antes, la primera del `align`).
+   Ningún otro texto cambia. Se regeneran con
+   `python3 ~/Developer/tex2md/tests/regress.py md --out /tmp/tex2md_md_nuevo_2026-11-29`; el detalle está en
+   `/tmp/tex2md_cambios_tanda2_2026-11-29.txt`.
+2. **Los 24 `.md` de marker** (`/tmp/tex2md_marker_fix_2026-11-29`, solo reparaciones de texto de
+   `fixmarker`): opcionales, sin copiar. `anonymous2026dmopd.md` no se toca (los dos párrafos que `fixmarker`
+   uniría se pueden unir a mano).
+3. `lin2021limitations`: la `??` que el PDF no tiene (tabla de arriba).
+4. Lo que `verify` encuentra y no es de este trabajo: teoremas numerados 1, 2, 3 donde el PDF dice 4.1, 4.2
    (`feng2025theory`: pandoc numera los entornos de teorema por su cuenta), `\tag` repetidos
    (`wang2025trado`), y la lista de `ROADMAP.md` §3 («Revisión contra el PDF del 2026-11-28»): `\autoref`,
    `\today` en la bibliografía, y de dónde salió el `zhang2025tcsm` del 2026-11-24.

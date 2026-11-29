@@ -8,8 +8,9 @@ numbers and ``filters/lib/equations.lua`` turns the labels into ``\\tag{number}`
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
-from tex2md.util.tex import protected_spans, span_at
+from tex2md.util.tex import balanced_end, protected_spans, span_at
 
 SINGLE = ("equation", "multline")                       # one number for the whole environment
 MULTI = ("align", "gather", "flalign", "alignat", "eqnarray")   # one number per row
@@ -18,7 +19,6 @@ NUMBERED = "|".join(SINGLE + MULTI)
 # every display amsmath sets, numbered or not: a label left pending is taken by the next one of them
 _DISPLAY = re.compile(r"\\begin\{(" + NUMBERED + r")(\*)?\}(\{\d+\})?|(?<!\\)\\\[")
 _ROW_END = re.compile(r"\\\\\*?(?:\[[^\]]*\])?")
-_BLOCKER = re.compile(r"\\(?:label|tag|notag|nonumber)\b")
 _UNNUMBERED = re.compile(r"\\(?:nonumber|notag)\b")
 _LABEL = re.compile(r"\\label\b")
 _LABEL_ARG = re.compile(r"\\label\s*\{[^{}]*\}")
@@ -64,8 +64,25 @@ _IN_DEFINITION = re.compile(r"\\(?:(?:re)?newcommand|providecommand|DeclareRobus
                             r"(?![a-zA-Z@])")
 
 
+_DEFINES = re.compile(r"\\(?:(?:re)?newcommand|providecommand|DeclareRobustCommand)\*?\s*\{?\s*\\([A-Za-z]+)(?![A-Za-z@])\s*\}?"
+                      r"\s*(?:\[[^\]]*\]\s*)*(?=\{)|\\[gex]?def\s*\\([A-Za-z]+)(?![A-Za-z@])[^{}\n]*(?=\{)")
+_TAG = r"\\tag(?![A-Za-z@])"
+
+
+def tagging_macros(text: str) -> set[str]:
+    r"""The macros a paper defines to number a row by hand, such as
+    ``\newcommand\numberthis{\addtocounter{equation}{1}\tag{\theequation}}``: a row that uses one has a number
+    of its own, also in ``align*``, and its ``\label`` is the label of that number."""
+    seen, names = _blank_comments(text), set()
+    for m in _DEFINES.finditer(seen):
+        end = balanced_end(seen, m.end())
+        if end > 0 and re.search(_TAG, seen[m.end():end]):
+            names.add(m.group(1) or m.group(2))
+    return names
+
+
 def label_numbered_equations(text: str, prefix: str = "tex2md-eq", start: int = 1,
-                             pending_labels: bool = True) -> tuple[str, int]:
+                             pending_labels: bool = True, tagging: Iterable[str] = ()) -> tuple[str, int]:
     r"""Return (text with labels, next free counter). Comments are not read: a commented-out ``\begin{align}``
     is no environment, and a ``\\`` or a ``\label`` inside a comment is neither a row end nor a label.
 
@@ -78,8 +95,15 @@ def label_numbered_equations(text: str, prefix: str = "tex2md-eq", start: int = 
 
     ``pending_labels=False`` leaves the author's labels where they are: with ``autonum`` or mathtools'
     ``showonlyrefs`` a row is numbered because it carries a label that is cited, and moving one would number
-    another equation (``uno2026``)."""
+    another equation (``uno2026``).
+
+    ``tagging`` names the macros of the paper that hide a ``\tag`` (see ``tagging_macros``): they are read as
+    ``\tag``, so the label next to one is not taken for a pending one (``kingma2014vae``)."""
     seen = _blank_comments(text)      # same offsets as ``text``
+    tags = "|".join(["tag", *sorted(map(re.escape, set(tagging)))])
+    tag = re.compile(r"\\(?:" + tags + r")\b")
+    own = re.compile(r"\\(?:label|" + tags + r")\b")                    # a number or a label of the author's
+    blocker = re.compile(r"\\(?:label|notag|nonumber|" + tags + r")\b")
     verbatim = protected_spans(text, math=False)
     out: list[str] = []
     pos, n = 0, start
@@ -139,17 +163,17 @@ def label_numbered_equations(text: str, prefix: str = "tex2md-eq", start: int = 
             # align* and the like number nothing, so a label in them is left pending; equation* discards one
             if env in SINGLE:
                 pending = None
-            elif pending_labels and _LABEL.search(visible) and not re.search(r"\\tag\b", visible):
+            elif pending_labels and _LABEL.search(visible) and not tag.search(visible):
                 body, pending = hold(body, visible)
         elif env in SINGLE:
             pending = None            # an equation discards a pending label: it never gets a number
-            if not _BLOCKER.search(visible):
+            if not blocker.search(visible):
                 body += f"\\label{{{prefix}-{n}}}"
                 n += 1
         else:
             # (with an author's label and a \nonumber in the same environment amsmath moves the label around:
             # none of ours there, as before)
-            hands_off = bool(re.search(r"\\(?:label|tag)\b", visible)) and bool(_UNNUMBERED.search(visible))
+            hands_off = bool(own.search(visible)) and bool(_UNNUMBERED.search(visible))
             parts, row_start = [], 0
             for cut, after in _split_rows(visible):
                 content, row = body[row_start:cut], visible[row_start:cut]
@@ -159,11 +183,11 @@ def label_numbered_equations(text: str, prefix: str = "tex2md-eq", start: int = 
                         if pending_labels and _LABEL.search(row):
                             content, pending = hold(content, row)
                     elif pending is not None:
-                        if re.search(r"\\(?:label|tag)\b", row):
+                        if own.search(row):
                             pending = None
                         else:
                             content += take()               # the pending label takes the number of this row
-                    elif not hands_off and not _BLOCKER.search(row):
+                    elif not hands_off and not blocker.search(row):
                         content += f"\\label{{{prefix}-{n}}}"
                         n += 1
                 parts.append(content + body[cut:after])

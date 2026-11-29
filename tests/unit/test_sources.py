@@ -136,6 +136,26 @@ def test_a_build_labelled_by_an_earlier_labeller_is_stale(tmp_path):
     assert not stale_labels(ws)
 
 
+def test_the_labeller_is_set_up_from_the_files_of_the_paper(tmp_path):
+    # kingma2014vae: the macro that numbers a row of align* is defined in shared/commands.tex and used in another
+    # file. Its label stays on that row, and the equation after it gets a label of ours
+    from tex2md.convert import Workspace, label_equations, labeller_options
+    build = tmp_path / "build"
+    (build / "shared").mkdir(parents=True)
+    (build / "shared" / "commands.tex").write_text("\\newcommand{\\eqnr}{\\addtocounter{equation}{1}\\tag{\\theequation}}\n")
+    body = ("\\begin{align*} L &= -D + E \\eqnr\\label{eq:bound}\\end{align*}\n"
+            "\\begin{align} a &= b \\end{align}\n")
+    (build / "main.tex").write_text("\\input{shared/commands}\n" + body)
+    assert labeller_options(str(build)) == {"pending_labels": True, "tagging": frozenset({"eqnr"})}
+    label_equations(Workspace(work=str(tmp_path), src=str(tmp_path / "src"), build=str(build)))
+    assert (build / "main.tex").read_text() == "\\input{shared/commands}\n" + body.replace("b \\end", "b \\label{tex2md-eq-1}\\end")
+    # a paper that numbers only what is cited: no label is moved
+    (build / "main.tex").write_text("\\usepackage[showonlyrefs]{mathtools}\n")
+    assert labeller_options(str(build))["pending_labels"] is False
+    (build / "main.tex").write_text("% \\usepackage{autonum}\n\\usepackage{amsmath}\n")
+    assert labeller_options(str(build))["pending_labels"] is True
+
+
 def test_labelling_a_build_keeps_the_figures_and_drops_only_what_a_compile_writes(tmp_path):
     # hendrycks2021mmlu: every .pdf of the build was deleted, the figures too; its wrapfigure was never set and
     # "Figure 6 shows" came out as "?? shows"

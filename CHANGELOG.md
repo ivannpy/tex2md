@@ -45,8 +45,13 @@ Found checking two library `.md` against their PDFs (`HALLAZGOS_2026-11-28.md`):
   between discards it; checked with TeX Live 2026). Our own label on that row made amsmath drop the author's
   ("Multiple \label's: label 'X' will be lost"): `(??)` where the PDF prints `(44)`. The labeller now moves the
   author's label onto the row that takes it and adds none of its own there, so the `\tag` also lands on the row
-  the PDF numbers (before, on the first row of the `align`). Not with `autonum` or `showonlyrefs`, where a row is
-  numbered because it carries a cited label: there the labels stay where the author put them (`uno2026`).
+  the PDF numbers (before, on the first row of the `align`). Two set-ups of the paper change this, and
+  `labeller_options` reads them from its files: with `autonum` or `showonlyrefs` a row is numbered because it
+  carries a cited label, so the labels stay where the author put them (`uno2026`: moved, the restated equation
+  took number 8 and the rest shifted); and a macro that hides a `\tag`
+  (`\newcommand\numberthis{\addtocounter{equation}{1}\tag{\theequation}}`, `tagging_macros`) reads as `\tag`, so
+  the label next to it in an `align*` is the label of that number and not a pending one (`kingma2014vae`: moved,
+  "eq. (3)" printed (5)). Not handled: a pending label whose row is in another file (`lin2021limitations`).
 - **The figures of the paper were deleted from the build copy** (every `.pdf`, to drop a shipped `main.pdf`):
   LaTeX set an empty box for each, and a `wrapfigure` could end up never set, its `\label` undefined
   ("?? shows" for "Figure 6 shows"). Only the PDF a `.tex` of the same name compiles to is removed now.
@@ -55,6 +60,11 @@ Found checking two library `.md` against their PDFs (`HALLAZGOS_2026-11-28.md`):
   source again and compares with the build; it also catches a build whose figures were deleted when the log
   shows an undefined reference. A stale build is made again (`"rebuilt"` in the report): 54 of the 425 in the
   cache, on their next conversion.
+- **In the library** (365 `.md` from LaTeX, reconverted): the ?? of `arriola2025` (3), `sahoo2025duo` (3) and
+  `hendrycks2021mmlu` (2) print the numbers of the PDF; eleven equations the PDF numbers get their `\tag`, in
+  six files (`gong2022diffuseq` 17, 25, 26; `bonnaire2025diffusion` 48, 209, 210; `olmo2025olmo3` 1, 2; ...); in
+  25 more files the only change is a `\tag` on the row the PDF numbers. Four ?? remain: three the PDF has too (`qian2026ctopd`,
+  `zhang2025tcsm`, and the gap of `mirzadeh2019takd`) and `lin2021limitations` (the PDF prints "equation (1)").
 
 **`tex2md verify MD [PDF]`** (new, from the prototypes in `tools/verify_pdf/`): compares any converted `.md` with
 the text layer of its PDF, read with pypdfium2 in marker's environment. Checks: `prose` (word by word: words,

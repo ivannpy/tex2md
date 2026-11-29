@@ -49,7 +49,7 @@ from tex2md.preprocess.braces import BraceRepair, repair_braces
 from tex2md.preprocess.citations import parse_bbl
 from tex2md.preprocess.cleveref import local_cleveref_setup
 from tex2md.preprocess.comments import empty_comments, expand_remaining_inputs, inline_listing_files
-from tex2md.preprocess.equations import label_numbered_equations
+from tex2md.preprocess.equations import label_numbered_equations, tagging_macros
 from tex2md.preprocess.macros import local_style_macros
 from tex2md.preprocess.pipeline import preprocess
 from tex2md.preprocess.tables import escape_citation_ampersands
@@ -144,7 +144,7 @@ def label_equations(ws: Workspace):
     if os.path.exists(mark):
         return
     counter = 1
-    move = not numbers_only_what_is_cited(ws.build)
+    options = labeller_options(ws.build)
     for dp, _, fns in sorted(os.walk(ws.build)):
         for fn in sorted(fns):
             if fn.endswith(".tex"):
@@ -152,7 +152,7 @@ def label_equations(ws: Workspace):
                 # surrogateescape: a latin-1 source goes back to disk byte for byte, only the labels are added
                 with open(path, encoding="utf-8", errors="surrogateescape") as fh:
                     text = fh.read()
-                new, counter = label_numbered_equations(text, start=counter, pending_labels=move)
+                new, counter = label_numbered_equations(text, start=counter, **options)
                 if new != text:
                     with open(path, "w", encoding="utf-8", errors="surrogateescape") as fh:
                         fh.write(new)
@@ -167,14 +167,20 @@ def label_equations(ws: Workspace):
 _BY_CITATION = re.compile(r"\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\bautonum\b[^{}]*\}|\bshowonlyrefs\b")
 
 
-def numbers_only_what_is_cited(folder: str) -> bool:
-    """True when the paper numbers an equation only if its label is cited (``autonum``, mathtools'
-    ``showonlyrefs``): which rows carry a label then decides the numbering, and no label may be moved."""
+def labeller_options(folder: str) -> dict:
+    r"""How the equations of the paper in ``folder`` are to be labelled, read from its own set-up:
+
+    - ``pending_labels``: False when the paper numbers an equation only if its label is cited (``autonum``,
+      mathtools' ``showonlyrefs``). Which rows carry a label then decides the numbering, and none may be moved.
+    - ``tagging``: the macros of its own that hide a ``\tag`` (``\numberthis``), wherever they are defined."""
+    by_citation, tagging = False, set()
     for dp, _, fns in os.walk(folder):
         for fn in fns:
-            if fn.endswith((".tex", ".sty", ".cls")) and _BY_CITATION.search(re.sub(r"(?<!\\)%[^\n]*", "", read(os.path.join(dp, fn)))):
-                return True
-    return False
+            if fn.endswith((".tex", ".sty", ".cls")):
+                text = read(os.path.join(dp, fn))
+                by_citation = by_citation or bool(_BY_CITATION.search(re.sub(r"(?<!\\)%[^\n]*", "", text)))
+                tagging |= tagging_macros(text)
+    return {"pending_labels": not by_citation, "tagging": frozenset(tagging)}
 
 
 def _compiled_pdf(folder: str, name: str) -> bool:
@@ -211,7 +217,7 @@ def stale_labels(ws: Workspace) -> bool:
     # the log shows it cost a reference (most papers number the same with an empty box for a figure)
     log = log.replace("\n", "")         # (TeX wraps the lines of its log at 79 characters)
     lost_figures = "not found: using draft setting" in log and "LaTeX Warning: Reference `" in log
-    move = not numbers_only_what_is_cited(ws.src)
+    options = labeller_options(ws.src)
     for dp, _, fns in os.walk(ws.src):
         for fn in fns:
             path = os.path.join(dp, fn)
@@ -221,7 +227,7 @@ def stale_labels(ws: Workspace) -> bool:
             if not fn.endswith(".tex") or not os.path.isfile(built):
                 continue
             with open(path, encoding="utf-8", errors="surrogateescape") as fh:
-                wanted, _ = label_numbered_equations(fh.read(), pending_labels=move)
+                wanted, _ = label_numbered_equations(fh.read(), **options)
             with open(built, encoding="utf-8", errors="surrogateescape") as fh:
                 if _labelling(wanted) != _labelling(fh.read()):
                     return True

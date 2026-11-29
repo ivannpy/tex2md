@@ -174,10 +174,10 @@ We refer to our method as **D-CBG** for **D**iscrete **C**lassifier-**B**ased **
 **First Order Approximation**  While tractable, this formulation suffers from the drawback that at each denoising step we must perform ${\mathcal{O}}(L\cdot N)$ forward passes through the classifier model, which can quickly become impractical for larger vocabularies and longer sequences. Similarly to Grathwohl et al. (2021), Vignac et al. (2022), we can treat the classifier $p_\phi$ as a continuous function of the one-hot inputs $\tilde{{\mathbf z}}^{(1:L)} \in \mathbb{R}^{L \times N}$ and use the first order Taylor approximation of $\log p_\phi$ to efficiently compute $p_{\phi}(y \mid \tilde{{\mathbf z}}^{(1:L)})$ with only a single forward and backward pass through the classifier model:
 
 $$\begin{align}
-\tag{12}
     p_\phi(y \mid \tilde{{\mathbf z}}^{(1: L)}) &= \exp\left(\log\frac{p_\phi(y \mid \tilde{{\mathbf z}}^{(1:L)})}{p_\phi(y \mid {\mathbf z}_t^{(1:L)})} + \log p_\phi(y \mid {\mathbf z}_t^{(1:L)})\right) 
     \nonumber \\
     &\approx \exp\left((\tilde{{\mathbf z}}^{(1:L)} - {\mathbf z}_t^{(1:L)})^T\nabla_{{\mathbf z}_t^{(1:L)}}\log p_\phi(y \mid {\mathbf z}_t^{(1:L)}) + \log p_\phi(y \mid {\mathbf z}_t^{(1:L)})\right).
+\tag{12}
 \end{align}$$
 
 # 4 Uniform Diffusion Language Models
@@ -811,7 +811,6 @@ $$\begin{equation}
 Since the unconditional marginals in this ratio are intractable, SEDD proposes a tractable denoising score-based objective. Importantly, they show that the denoising score-based objective they use for training serves as variational bound and derive the following expression for Negative Evidence Lower Bound (NELBO):
 
 $$\begin{align}
-\tag{52}
     & \text{NELBO}_\text{SEDD} \nonumber \\
     & = \mathbb{E}_{t \in [0, 1], {\mathbf z}\sim q_t(. | {\mathbf x})} \left[
     \sum_{{\mathbf z}' \neq {\mathbf z}_t} R_{t}({\mathbf z}, {\mathbf z}') \left(
@@ -819,6 +818,7 @@ $$\begin{align}
         - \frac{q_t({\mathbf z}'|{\mathbf x})}{q_t({\mathbf z}| {\mathbf x})}\log {\mathbf s}_\theta({\mathbf z})_{{\mathbf z}'}
         + K\left(\frac{q_t({\mathbf z}'|{\mathbf x})}{q_t({\mathbf z}| {\mathbf x})}\right) 
         \right) \right],
+\tag{52}
 \end{align}$$
 
 where $K(a) = a (\log a - 1),$ for $a \in \mathbb{R}^+$.
@@ -853,7 +853,6 @@ $$\begin{align}
 We now show two useful identities that come from this parameterization. First,
 
 $$\begin{align}
-\tag{55}
     \sum_{{\mathbf z}' \neq {\mathbf z}} {\mathbf s}_\theta({\mathbf z})_{{\mathbf z}'}
     & = \sum_{j \neq i }\frac{\alpha_{t}(\mathbf {x}_\theta)_j + (1 - \alpha_{t}) / N}{ \alpha_{t}(\mathbf {x}_\theta)_i + (1 - \alpha_{t}) / N}   \nonumber \\
     & = \frac{\alpha_{t}[\sum_{j \neq i }(\mathbf {x}_\theta)_j] + \sum_{j \neq i }(1 - \alpha_{t}) / N}{ \alpha_{t}(\mathbf {x}_\theta)_i + (1 - \alpha_{t}) / N} \nonumber \\
@@ -862,7 +861,8 @@ $$\begin{align}
     & = \frac{\alpha_{t}+ (1 - \alpha_{t})  - \alpha_{t}(\mathbf {x}_\theta)_i - (1 - \alpha_{t}) / N}{ \alpha_{t}(\mathbf {x}_\theta)_i + (1 - \alpha_{t}) / N} \nonumber \\
     & = \frac{1  - \alpha_{t}(\mathbf {x}_\theta)_i - (1 - \alpha_{t}) / N}{ \alpha_{t}(\mathbf {x}_\theta)_i + (1 - \alpha_{t}) / N} \nonumber \\
     & = \frac{1}{ \alpha_{t}(\mathbf {x}_\theta)_i + (1 - \alpha_{t}) / N} - 1 \nonumber \\
-    & = \frac{N}{ N\alpha_{t}(\mathbf {x}_\theta)_i + (1 - \alpha_{t})} - 1
+    & = \frac{N}{ N\alpha_{t}(\mathbf {x}_\theta)_i + (1 - \alpha_{t})} - 1 
+\tag{55}
 \end{align}$$
 
 The same logic can be applied to show that

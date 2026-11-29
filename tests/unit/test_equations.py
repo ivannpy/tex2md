@@ -1,4 +1,4 @@
-from tex2md.preprocess.equations import label_numbered_equations
+from tex2md.preprocess.equations import label_numbered_equations, tagging_macros
 
 
 def labels(text):
@@ -107,6 +107,29 @@ def test_with_autonum_the_labels_of_the_author_stay_where_they_are():
     src = r"\begin{align}\label{eqn:psi} & a \nonumber \\ & = b. \end{align} \begin{align} c \end{align}"
     out, _ = label_numbered_equations(src, pending_labels=False)
     assert out == src.replace(r"c \end", r"c \label{tex2md-eq-1}\end")
+
+
+def test_a_row_tagged_by_a_macro_of_the_paper_keeps_its_label():
+    # kingma2014vae: \newcommand{\eqnr}{\addtocounter{equation}{1}\tag{\theequation}} numbers a row of align*.
+    # Its \label is the label of that number, not a pending one: moved to the next align, "eq. (3)" printed (5)
+    setup = ("\\newcommand{\\eqnr}{\\addtocounter{equation}{1}\\tag{\\theequation}}\n"
+             "\\newcommand\\numberthis{\\refstepcounter{equation}\\tag{\\theequation}}\n"
+             "\\def\\tagged#1{\\tag{#1}}\n"
+             "\\newcommand{\\plain}[1]{\\mathbf{#1}}  % \\tag in a comment\n"
+             "\\newcommand{\\eqnrx}{x}\n")
+    assert tagging_macros(setup) == {"eqnr", "numberthis", "tagged"}
+    src = (r"\begin{align*} L &= -D + E \eqnr\label{eq:bound}\end{align*} text "
+           r"\begin{align} a &= b \end{align}")
+    out, _ = label_numbered_equations(src, tagging={"eqnr"})
+    assert out == src.replace(r"b \end", r"b \label{tex2md-eq-1}\end")
+    # without knowing the macro the label is taken for a pending one (what went wrong)
+    assert r"b \label{eq:bound}\end" in labels(src)
+    # a row of a numbered align that the macro tags gets no label of ours
+    src = r"\begin{align} a &= b \eqnr \\ c &= d \end{align}"
+    assert label_numbered_equations(src, tagging={"eqnr"})[0] == src.replace(r"d \end", r"d \label{tex2md-eq-1}\end")
+
+
+def test_a_moved_label_leaves_no_empty_line():
     # sahoo2025duo: the label on a line of its own must not leave an empty line behind (a \par inside align)
     src = "\\begin{align}\n    a &= b \\nonumber\n    \\label{eq:post}    \n    \\\\\n    c &= d\n\\end{align}"
     assert labels(src) == "\\begin{align}\n    a &= b \\nonumber\n    \\\\\n    c &= d\n\\label{eq:post}\\end{align}"
