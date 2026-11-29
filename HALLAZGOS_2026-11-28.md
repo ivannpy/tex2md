@@ -91,10 +91,10 @@ Reglas para tocar la biblioteca (`~/Documents/MindBooksBreakdown/md/`, sin git):
 ## 4. Estado (2026-11-29)
 
 Hecho en la rama `fix/hallazgos-2026-11-28` (detalle en `CHANGELOG.md`, entrada del 2026-11-29). `make check`
-(400 pruebas) y `make regress` (25 golden y la lectura de un PDF) pasan. **Biblioteca:** copiados los 208 `.md`
-de LaTeX de la primera reconversión (con permiso del usuario; copia previa en
-`~/Documents/MindBooksBreakdown_md_backup_2026-11-29`); una segunda tanda de 34 espera confirmación (ver
-«Pendiente»).
+(400 pruebas) y `make regress` (25 golden y la lectura de un PDF) pasan. **Biblioteca (con permiso del usuario):** copiados los 208 `.md`
+de LaTeX de la primera reconversión (copia previa en `~/Documents/MindBooksBreakdown_md_backup_2026-11-29`) y
+los 34 de la segunda (copia previa en `…_2026-11-29b`). `audit --level error` de `md/` da 4 `??`, las de la
+tabla de abajo; `index` y `check` sin cambios.
 
 ### §1, ruta LaTeX: las siete, corregidas
 
@@ -161,16 +161,13 @@ casos la etiqueta ya no se mueve (`labeller_options`).
 
 ### Pendiente
 
-1. **Segunda tanda para la biblioteca: 34 `.md`, sin copiar, espera confirmación.** Salen de rehacer las
-   compilaciones del caché (la primera tanda se aprobó y copió antes). Respecto a la biblioteca de hoy: las 8
-   `??` de arriba pasan a ser los números del PDF (`arriola2025`, `sahoo2025duo`, `hendrycks2021mmlu`, que
-   además recupera el número de la Figura 6); 11 ecuaciones que el PDF numera reciben su `\tag`
-   (`gong2022diffuseq` 17, 25, 26; `bonnaire2025diffusion` 48, 209, 210; `olmo2025olmo3` 1, 2;
-   `arriola2026set` 25; `ding2026did` 91; `xu2024energy` 15; todas comprobadas en el PDF); y en 25 archivos
-   más lo único que cambia es que un `\tag` pasa a la fila que el PDF numera (antes, la primera del `align`).
-   Ningún otro texto cambia. Se regeneran con
-   `python3 ~/Developer/tex2md/tests/regress.py md --out /tmp/tex2md_md_nuevo_2026-11-29`; el detalle está en
-   `/tmp/tex2md_cambios_tanda2_2026-11-29.txt`.
+1. (Hecho) **Segunda tanda para la biblioteca: 34 `.md`, copiados el 2026-11-29.** Salen de rehacer las
+   compilaciones del caché. Las 8 `??` de arriba pasan a ser los números del PDF (`arriola2025`,
+   `sahoo2025duo`, `hendrycks2021mmlu`, que además recupera el número de la Figura 6); 11 ecuaciones que el
+   PDF numera reciben su `\tag` (`gong2022diffuseq` 17, 25, 26; `bonnaire2025diffusion` 48, 209, 210;
+   `olmo2025olmo3` 1, 2; `arriola2026set` 25; `ding2026did` 91; `xu2024energy` 15; todas comprobadas en el
+   PDF); y en 25 archivos más lo único que cambia es que un `\tag` pasa a la fila que el PDF numera (antes,
+   la primera del `align`). Ningún otro texto cambia.
 2. **Los 24 `.md` de marker** (`/tmp/tex2md_marker_fix_2026-11-29`, solo reparaciones de texto de
    `fixmarker`): opcionales, sin copiar. `anonymous2026dmopd.md` no se toca (los dos párrafos que `fixmarker`
    uniría se pueden unir a mano).
