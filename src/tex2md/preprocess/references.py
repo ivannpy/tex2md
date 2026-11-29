@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 
 from tex2md.build.aux import fmt_num, ref_name
+from tex2md.preprocess.cleveref import cref_type, parse_cleveref
 from tex2md.util.tex import group, skip_ws
 
 
@@ -25,25 +26,44 @@ def _expand_key(key, macros):
     return re.sub(r"\\([a-zA-Z]+)(?![a-zA-Z])\s*", lambda m: macros.get(m.group(1), m.group(0)), key)
 
 
+# the commands of cleveref: they read its own entry of the .aux, which may have a number where \ref has none
+_CLEVEREF_COMMANDS = ("cref", "Cref", "labelcref", "namecref", "nameCref", "cpageref")
+
+
 def resolve_refs(text, labels, stats):
     macros = {}
     if re.search(r"\\(?:ref|eqref|cref|Cref|autoref)\*?\s*\{[^{}]*\\", text):
         macros = {m.group(1) or m.group(2): m.group(3) for m in _TEXT_MACRO.finditer(text)}
+    # with cleveref at work (loaded by the document, or by its class: then the .aux carries its entries) \cref
+    # prints what the paper set up; a \cref defined by the paper itself keeps the plain names below
+    style = parse_cleveref(text)
+    cleveref = style.loaded or any("cref" in lab for lab in labels.values())
 
-    def lookup(key):
+    def lookup(key, by_cleveref=False):
         lab = labels.get(key)
         if not lab and "\\" in key and macros:
             lab = labels.get(_expand_key(key, macros))
+        if lab and lab.get("only") == "cref" and not by_cleveref:
+            lab = None      # LaTeX has no number for it (\ref prints ??): only cleveref does
         if not lab:
             stats["unresolved_refs"] += 1
         return lab
 
     def one(cmd, keys):
         out = []
+        while keys.strip().startswith("{") and keys.strip().endswith("}") and "," not in keys:
+            keys = keys.strip()[1:-1]       # \cref{{eq:x}}: LaTeX reads the key without the extra braces
         # (a key may hold commas: \ref{section:Language Modeling, Cloze, and Completion Tasks})
         split = [keys.strip()] if keys.strip() in labels else [k.strip() for k in keys.split(",") if k.strip()]
+        if cleveref and cmd in ("cref", "Cref", "labelcref", "namecref", "nameCref"):
+            labs = [lookup(k, True) for k in split]
+            if cmd == "labelcref":
+                return style.labels_only(labs)
+            if cmd in ("namecref", "nameCref"):
+                return style.name(cref_type(labs[0]), cmd == "nameCref") if labs and labs[0] else "??"
+            return style.refs(labs, cmd == "Cref")
         for k in split:
-            lab = lookup(k)
+            lab = lookup(k, cmd in _CLEVEREF_COMMANDS)
             if not lab:
                 out.append(("", "??"))
                 continue
@@ -92,9 +112,11 @@ def resolve_refs(text, labels, stats):
         return letter if m.group(1) and m.group(3) else f"({letter})"     # "(\subref{x})" has its own parentheses
 
     def crefrange(m):
-        a, b = lookup(m.group(2).strip()), lookup(m.group(3).strip())
+        a, b = lookup(m.group(2).strip(), True), lookup(m.group(3).strip(), True)
         if not a or not b:
             return "??"
+        if cleveref:
+            return style.range(a, b, m.group(1) == "C")
         name = ref_name(a["type"])
         return (_plural(name) + "~" if name else "") + fmt_num(a) + " to " + fmt_num(b)
 

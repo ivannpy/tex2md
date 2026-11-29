@@ -27,6 +27,9 @@ have broken conversions before:
 | zhou2024difflm | figures that hold a prompt in a code box: text kept, not just the caption |
 | schiff2025guidance | macro names set with `\text` (`\method` -> UDLM) and tables with spans |
 | lambert2025reinforcemen | pandoc-written `longtable` with `\citeproc`, repeated headers and `\endlastfoot` |
+| su2026opdlm | cleveref with `capitalise` ("Fig. 2", "Section B.1"), a `\label` in `equation*` (no `\tag{4.2}`), `\cref` to a label only cleveref resolves, `\natexlab{2}` (2021a/2021b), the abstract typeset by the template, `\textsubscript`. It is the file corrected by hand against the PDF on 2026-11-28 |
+| zhang2025tcsm | `\cref{{key}}` in double braces; a `figure*` whose third panel carries the outer caption next to two nested `figure`s |
+| kim2025flexmdm | mathtools `showonlyrefs`: only the equations an `\eqref` cites are numbered |
 
 The test replays the conversion from the local cache (`~/.cache/tex2md`), so it needs no network once
 the sources were downloaded. Run `make regress`. After an intended change, regenerate the files with

@@ -32,6 +32,7 @@ return {
   { Table = floats.Table, Div = floats.DeferredTable, Math = equations.Math, Image = document.Image },
   { Table = cleanup.Table },
   { Div = cleanup.Div, Span = cleanup.Span, SmallCaps = cleanup.SmallCaps, CodeBlock = cleanup.CodeBlock },
+  { Subscript = cleanup.Subscript, Superscript = cleanup.Superscript },   -- after the spans inside them are gone
   { Pandoc = document.Pandoc },
   { Math = displaymath.Math, Pandoc = displaymath.Pandoc },   -- last: the abstract is in the body by now
 }

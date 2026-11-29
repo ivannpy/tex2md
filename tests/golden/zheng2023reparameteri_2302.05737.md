@@ -8,7 +8,7 @@ marginnote:
   - bookmd5: b35e166b9d9b557a1f7cb2d58cc3d93be065b054b6f46e64e5bc169951cd5918
     path: "PCIC/Tesis/core/A Reparameterized Discrete Diffusion Model for Text Generation.pdf"
 source: "arXiv LaTeX, tex2md 0.1"
-converted: 2026-11-22
+converted: 2026-11-29
 ---
 
 # A Reparameterized Discrete Diffusion Model for Text Generation
@@ -26,7 +26,7 @@ This work studies discrete diffusion probabilistic models with applications to n
 
 Diffusion-based generative models (Sohl-Dickstein et al., 2015; Ho et al., 2020; Song et al., 2021b), or diffusion models for short, have achieved remarkable progress and shown great success in generating high-quality and photo-realistic images (Ramesh et al., 2022; Saharia et al., 2022; Rombach et al., 2022; Balaji et al., 2022; Peebles & Xie, 2022). Researchers have successfully extended diffusion models to various data modalities beyond 2D images, including audio (Kong et al., 2021), video (Ho et al., 2022), as well as molecule generation (Hoogeboom et al., 2022b; Jo et al., 2022). There has also been a surge of interest in extending diffusion models to natural languages (Hoogeboom et al., 2021; Austin et al., 2021; Li et al., 2022b; Dieleman et al., 2022). Diffusion-based language models are appealing in that the generation process is typically conducted in a non-autoregressive manner, which features in-parallel decoding by design and potentially a faster runtime (Hoogeboom et al., 2021; Austin et al., 2021). In addition, due to the iterative reconstruction process in diffusion-based models, it is often possible to refine the previously generated texts (Savinov et al., 2022). As a result, compared with the conventional auto-regressive models, diffusion-based language models are more flexible and attain better trade-offs between generation quality and efficiency.
 
-However, there are noticeably fewer success cases in employing diffusion models for large-scale text generation tasks. This is possibly due to the discrete nature of natural languages, while most conventional diffusion models focus on continuous-valued contents. To bridge the discrepancy, a recent line of work suggests conducting continuous diffusion processes over token embeddings (Li et al., 2022b; Gong et al., 2022; Strudel et al., 2022; Dieleman et al., 2022) or logits (Han et al., 2022; Richemond et al., 2022). Nevertheless, these approaches often require designing a well-crafted rounding scheme to convert the diffused continuous vectors to the actual discrete tokens. In addition, existing continuous diffusion models often require a large number of sampling iterations to achieve the desired performance. This issue is exacerbated in the case of modeling texts, as the diffusing steps over text embeddings are hard to be translated to significant movements of token states due to the rounding quantization. This results in a considerably slower runtime than auto-regressive models. For example, a recent continuous text diffusion model (DiffuSeq; Gong et al., 2022) runs several orders of magnitude slower than the auto-regressive baseline of a similar scale, as shown in Figure 2b. Different from the above, another research direction focuses on diffusion processes that directly operate on discrete state spaces (Sohl-Dickstein et al., 2015; Hoogeboom et al., 2021; Austin et al., 2021, see Section 2). However, they are relatively under-explored and often achieve inferior results in text generation.
+However, there are noticeably fewer success cases in employing diffusion models for large-scale text generation tasks. This is possibly due to the discrete nature of natural languages, while most conventional diffusion models focus on continuous-valued contents. To bridge the discrepancy, a recent line of work suggests conducting continuous diffusion processes over token embeddings (Li et al., 2022b; Gong et al., 2022; Strudel et al., 2022; Dieleman et al., 2022) or logits (Han et al., 2022; Richemond et al., 2022). Nevertheless, these approaches often require designing a well-crafted rounding scheme to convert the diffused continuous vectors to the actual discrete tokens. In addition, existing continuous diffusion models often require a large number of sampling iterations to achieve the desired performance. This issue is exacerbated in the case of modeling texts, as the diffusing steps over text embeddings are hard to be translated to significant movements of token states due to the rounding quantization. This results in a considerably slower runtime than auto-regressive models. For example, a recent continuous text diffusion model (DiffuSeq; Gong et al., 2022) runs several orders of magnitude slower than the auto-regressive baseline of a similar scale, as shown in Figure 2b. Different from the above, another research direction focuses on diffusion processes that directly operate on discrete state spaces (Sohl-Dickstein et al., 2015; Hoogeboom et al., 2021; Austin et al., 2021, see §2). However, they are relatively under-explored and often achieve inferior results in text generation.
 
 *(a) *Conventional* discrete diffusion.*
 
@@ -34,7 +34,7 @@ However, there are noticeably fewer success cases in employing diffusion models 
 
 **Figura 1.** Graphical models of backward diffusion processes.
 
-In this work, we demonstrate that discrete diffusion models can serve as strong baselines for text generation. By re-examining the formulation, we observe that sampling from discrete diffusion models admits a novel yet equivalent *reparameterization* (Section 3). Specifically, starting with a completely noisy sequence, the sampling procedure in a discrete diffusion model is equivalent to the following *route-and-denoise* process where at each iteration, each token within the sequence is either denoised or reset to noisy states according to an underlying stochastic *routing* mechanism (Section 3.2). The router assigns the same probability to the decision for each token, processing the sequence in a uniform manner. Based on this insight, we propose **R**eparameterized **D**iscrete diffusion **M**odels (RDMs; Figure 1), a new family of models that respects the reparameterization and formulates the routing process explicitly. RDMs enjoy appealing properties for both training (Section 4.2) and sampling (Section 4.3): (1) *Simplified training*. We demonstrate that the training objective for RDMs can be reduced to a re-weighted standard cross-entropy loss. Furthermore, the loss objective is invariant to different routing probabilities up to reweighting, indicating that the large family of RDMs with distinct routing processes can be trained with the same surrogate objective; (2) *Flexible sampling*. The shared training objective makes sampling highly flexible and allows more expressive routing processes. In particular, we develop an adaptive routing strategy that routes tokens to the denoised state only if the router outputs high scores instead of uniformly processing all the tokens. Equipped with such training and decoding schemes, we demonstrate that RDMs significantly improve vanilla discrete diffusion models across several standard text generation benchmarks (Section 5). They also achieve much better performance than the continuous diffusion models while running several orders faster.
+In this work, we demonstrate that discrete diffusion models can serve as strong baselines for text generation. By re-examining the formulation, we observe that sampling from discrete diffusion models admits a novel yet equivalent *reparameterization* (§3). Specifically, starting with a completely noisy sequence, the sampling procedure in a discrete diffusion model is equivalent to the following *route-and-denoise* process where at each iteration, each token within the sequence is either denoised or reset to noisy states according to an underlying stochastic *routing* mechanism (§3.2). The router assigns the same probability to the decision for each token, processing the sequence in a uniform manner. Based on this insight, we propose **R**eparameterized **D**iscrete diffusion **M**odels (RDMs; Figure 1), a new family of models that respects the reparameterization and formulates the routing process explicitly. RDMs enjoy appealing properties for both training (§4.2) and sampling (§4.3): (1) *Simplified training*. We demonstrate that the training objective for RDMs can be reduced to a re-weighted standard cross-entropy loss. Furthermore, the loss objective is invariant to different routing probabilities up to reweighting, indicating that the large family of RDMs with distinct routing processes can be trained with the same surrogate objective; (2) *Flexible sampling*. The shared training objective makes sampling highly flexible and allows more expressive routing processes. In particular, we develop an adaptive routing strategy that routes tokens to the denoised state only if the router outputs high scores instead of uniformly processing all the tokens. Equipped with such training and decoding schemes, we demonstrate that RDMs significantly improve vanilla discrete diffusion models across several standard text generation benchmarks (§5). They also achieve much better performance than the continuous diffusion models while running several orders faster.
 
 Our contributions can be summarized as follows:
 
@@ -60,15 +60,15 @@ $$\begin{align*}
     \log p_{\mathbf{\theta}}(\mathbf{x}_0) \geq \mathcal{L}_1(\mathbf{\theta}) - \sum_{t=2}^T \mathcal{L}_t(\mathbf{\theta}) + \text{const.},
 \end{align*}$$
 
-with $\mathcal{L}_t(\mathbf{\theta}) \coloneqq \mathbb{E}_{q(\mathbf{x}_t|\mathbf{x}_0)}\left[\operatorname{KL}(q(\mathbf{x}_{t-1} | \mathbf{x}_{t} ,\mathbf{x}_0)\;\|\;p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t}))\right]$. For the case $t=1$, we have $\mathcal{L}_1(\mathbf{\theta}) \coloneqq \mathbb{E}_{q(\mathbf{x}_1|\mathbf{x}_0)}\left[\log p_{\mathbf{\theta}}(\mathbf{x}_0|\mathbf{x}_1)\right]$. The ELBO decomposes into a sum of KL divergences between the *conditional backward transition* $q(\mathbf{x}_{t-1} | \mathbf{x}_{t} ,\mathbf{x}_0)$ and $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t})$ at each time step $t$. Note that $q(\mathbf{x}_{t-1} | \mathbf{x}_{t} ,\mathbf{x}_0) \propto q(\mathbf{x}_{t}|\mathbf{x}_{t-1})q(\mathbf{x}_{t-1}|\mathbf{x}_0)$ can be calculated analytically for most discrete diffusion models. To define the distribution $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t})$, previous work (Hoogeboom et al., 2021) suggests that it can be parameterized similarly to $q(\mathbf{x}_{t-1} | \mathbf{x}_{t}, \mathbf{x}_0)$ by letting $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t}) = q(\mathbf{x}_{t-1} | \mathbf{x}_{t}, f(\mathbf{x}_t;\mathbf{\theta}))$, where a neural network $f(\mathbf{x}_t;\mathbf{\theta})$ is adopted to predict $\mathbf{x}_0$. Typically $f(\mathbf{x}_t;\mathbf{\theta}) \in (0,1)^K$ is the model output normalized by a softmax function, representing the probability vector for each token. For text generation, each discrete text token within an input sequence is often assumed to be diffused independently. Thus to avoid cluttering the discussion, we focus initially on the diffusion process of a single token and address the entire sequence later in Section 4.2 and Section 4.3. A more detailed discussion about the related work and derivations about discrete diffusion models are provided in Appendixs A and B, respectively.
+with $\mathcal{L}_t(\mathbf{\theta}) \coloneqq \mathbb{E}_{q(\mathbf{x}_t|\mathbf{x}_0)}\left[\operatorname{KL}(q(\mathbf{x}_{t-1} | \mathbf{x}_{t} ,\mathbf{x}_0)\;\|\;p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t}))\right]$. For the case $t=1$, we have $\mathcal{L}_1(\mathbf{\theta}) \coloneqq \mathbb{E}_{q(\mathbf{x}_1|\mathbf{x}_0)}\left[\log p_{\mathbf{\theta}}(\mathbf{x}_0|\mathbf{x}_1)\right]$. The ELBO decomposes into a sum of KL divergences between the *conditional backward transition* $q(\mathbf{x}_{t-1} | \mathbf{x}_{t} ,\mathbf{x}_0)$ and $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t})$ at each time step $t$. Note that $q(\mathbf{x}_{t-1} | \mathbf{x}_{t} ,\mathbf{x}_0) \propto q(\mathbf{x}_{t}|\mathbf{x}_{t-1})q(\mathbf{x}_{t-1}|\mathbf{x}_0)$ can be calculated analytically for most discrete diffusion models. To define the distribution $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t})$, previous work (Hoogeboom et al., 2021) suggests that it can be parameterized similarly to $q(\mathbf{x}_{t-1} | \mathbf{x}_{t}, \mathbf{x}_0)$ by letting $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t}) = q(\mathbf{x}_{t-1} | \mathbf{x}_{t}, f(\mathbf{x}_t;\mathbf{\theta}))$, where a neural network $f(\mathbf{x}_t;\mathbf{\theta})$ is adopted to predict $\mathbf{x}_0$. Typically $f(\mathbf{x}_t;\mathbf{\theta}) \in (0,1)^K$ is the model output normalized by a softmax function, representing the probability vector for each token. For text generation, each discrete text token within an input sequence is often assumed to be diffused independently. Thus to avoid cluttering the discussion, we focus initially on the diffusion process of a single token and address the entire sequence later in §4.2 and §4.3. A more detailed discussion about the related work and derivations about discrete diffusion models are provided in §§A and B, respectively.
 
 # 3 Reparameterizing the Backward Processes
 
-This section presents an in-depth study of discrete diffusion probabilistic models. We derive an alternative formulation for the backward process (Section 3.1) and devise a reparameterized sampling scheme (Section 3.2), which paves the way for a more generic family of discrete diffusion models (Section 4).
+This section presents an in-depth study of discrete diffusion probabilistic models. We derive an alternative formulation for the backward process (§3.1) and devise a reparameterized sampling scheme (§3.2), which paves the way for a more generic family of discrete diffusion models (§4).
 
 ## 3.1 An Alternative Backward Formulation
 
-We first elaborate on how the conditional backward transition of existing discrete diffusion models can be written in a more compact formulation (see Appendix C for the proof).
+We first elaborate on how the conditional backward transition of existing discrete diffusion models can be written in a more compact formulation (see §C for the proof).
 
 **Proposition 1**. *Let the forward transition of discrete diffusion be $q(\mathbf{x}_t | \mathbf{x}_{t-1}) = \beta_t\mathbf{x}_{t-1} + (1 - \beta_t)q_\text{noise}$. Then the conditional backward transition $q(\mathbf{x}_{t-1} | \mathbf{x}_{t}, \mathbf{x}_0)$ can be equivalently written as*
 
@@ -81,11 +81,11 @@ $$\begin{align*}
 
 *Here $q_\text{noise}(\mathbf{x}_t) = \beta_t \mathbf{x}_t + (1 - \beta_t) q_\text{noise}$ denotes a noise distribution that interpolates between $\mathbf{x}_t$ and $q_\text{noise}$, $\lambda^{(1)}_{t-1} \coloneqq 1 - \frac{(1-\beta_t)(1-\alpha_{t-1})q_\text{noise}(\mathbf{u}=\mathbf{x}_t)}{\alpha_{t} + (1 - \alpha_{t})q_\text{noise}(\mathbf{u}=\mathbf{x}_t)}$, and $\lambda^{(2)}_{t-1} \coloneqq \frac{\alpha_{t-1}-\alpha_t}{1 - \alpha_{t}}$, where $q_\text{noise}(\mathbf{u}=\mathbf{x}_t)$ is the probability of the noise equal to $\mathbf{x}_t$.*
 
-Intuitively, Eq. (2) reveals that the main mechanism of the backward process is to shuttle discrete tokens between fully noisy states and the ground truth state $\mathbf{x}_0$, conditioned on the equality of $\mathbf{x}_t$ and $\mathbf{x}_0$. If $\mathbf{x}_t = \mathbf{x}_0$, the current token state is possibly noise-free, and the model either remains noise-free by copying the state $\mathbf{x}_{t-1} \!\gets\! \mathbf{x}_t$, or resets the state to the noise. If $\mathbf{x}_t \neq \mathbf{x}_0$, the current state is considered noisy, and the model opts to denoise $\mathbf{x}_t$ to $\mathbf{x}_0$ or remains noisy otherwise. The probability of moving noisy tokens to ground truth states or turning denoised tokens back to noise is governed by $\lambda^{(2)}_{t-1}$ and $1-\lambda^{(1)}_{t-1}$, respectively.
+Intuitively, Equation 2 reveals that the main mechanism of the backward process is to shuttle discrete tokens between fully noisy states and the ground truth state $\mathbf{x}_0$, conditioned on the equality of $\mathbf{x}_t$ and $\mathbf{x}_0$. If $\mathbf{x}_t = \mathbf{x}_0$, the current token state is possibly noise-free, and the model either remains noise-free by copying the state $\mathbf{x}_{t-1} \!\gets\! \mathbf{x}_t$, or resets the state to the noise. If $\mathbf{x}_t \neq \mathbf{x}_0$, the current state is considered noisy, and the model opts to denoise $\mathbf{x}_t$ to $\mathbf{x}_0$ or remains noisy otherwise. The probability of moving noisy tokens to ground truth states or turning denoised tokens back to noise is governed by $\lambda^{(2)}_{t-1}$ and $1-\lambda^{(1)}_{t-1}$, respectively.
 
 ## 3.2 Reparameterized Sampling
 
-Next, we demonstrate that sampling from the backward transition can be conducted via an augmented path, leading to our full reparameterization. We make use of the simple fact that the mixture distribution in Eq. (2) can be sampled in two steps: first, randomly select a component according to their weight, and then sample from the corresponding component distribution. Concisely, we have
+Next, we demonstrate that sampling from the backward transition can be conducted via an augmented path, leading to our full reparameterization. We make use of the simple fact that the mixture distribution in Equation 2 can be sampled in two steps: first, randomly select a component according to their weight, and then sample from the corresponding component distribution. Concisely, we have
 
 $$\begin{align*}
 b_t &= \mathbf{1}_{\mathbf{x}_t = \mathbf{x}_0}\\
@@ -98,11 +98,11 @@ To simplify the notation, we denote $\mathbf{v}_{t-1} \coloneqq \left[v_{t-1}^{(
 
 # 4 Reparameterized Discrete Diffusion Models
 
-In this section, we introduce our proposed diffusion models that reflect the reparameterization (Section 4.1), which imply effective training (Section 4.2) and sampling (Section 4.3) algorithms.
+In this section, we introduce our proposed diffusion models that reflect the reparameterization (§4.1), which imply effective training (§4.2) and sampling (§4.3) algorithms.
 
 ## 4.1 Joint Diffusion Modeling
 
-The routing mechanism in Section 3.2 works in a latent manner; that is, it is only active during the sampling process but marginalized when advancing the distribution of $\mathbf{x}_{t-1}$. To fully utilize the potential of the developed reparameterization, we propose to elevate the latent routing mechanism to the formulation explicitly and model the *joint* $q(\mathbf{x}_{t-1}, \mathbf{v}_{t-1}|\mathbf{x}_t, \mathbf{x}_0) = q(\mathbf{v}_{t-1}) q(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_{t}, \mathbf{x}_0)$, where
+The routing mechanism in §3.2 works in a latent manner; that is, it is only active during the sampling process but marginalized when advancing the distribution of $\mathbf{x}_{t-1}$. To fully utilize the potential of the developed reparameterization, we propose to elevate the latent routing mechanism to the formulation explicitly and model the *joint* $q(\mathbf{x}_{t-1}, \mathbf{v}_{t-1}|\mathbf{x}_t, \mathbf{x}_0) = q(\mathbf{v}_{t-1}) q(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_{t}, \mathbf{x}_0)$, where
 
 $$\begin{align*}
 q(\mathbf{v}_{t-1}) &= \operatorname{Bernoulli}\left(\mathbf{\lambda}_{t-1}\right) \\
@@ -112,11 +112,11 @@ q(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_{t}, \mathbf{x}_0) &= \begin{c
 \end{cases}\tag{4}
 \end{align*}$$
 
-Note that $b_t = \mathbf{1}_{\mathbf{x}_t = \mathbf{x}_0}$. This can be considered as a standard discrete diffusion model augmented with step-wise routing indicators $\{\mathbf{v}_{t-1}\}_{t=1}^T$ (see Figure 1). It closely relates to the conventional formulation (Eq. (2)) in that the original backward process amounts to marginalizing out $\mathbf{v}_{t-1}$ at each time step: $q(\mathbf{x}_{t-1} | \mathbf{x}_{t}, \mathbf{x}_0) = \mathbb{E}_{q(\mathbf{v}_{t-1})}\left[q(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_{t}, \mathbf{x}_0)\right]$. Since the distribution over $\mathbf{v}_{t-1}$ is explicitly considered, this joint diffusion model offers improved flexibility and expressiveness. We refer to this class of models as *reparameterized discrete diffusion models* (RDMs), as it yields an equivalent sampling process to the original formulation but via a reparameterized path.
+Note that $b_t = \mathbf{1}_{\mathbf{x}_t = \mathbf{x}_0}$. This can be considered as a standard discrete diffusion model augmented with step-wise routing indicators $\{\mathbf{v}_{t-1}\}_{t=1}^T$ (see Figure 1). It closely relates to the conventional formulation (Equation 2) in that the original backward process amounts to marginalizing out $\mathbf{v}_{t-1}$ at each time step: $q(\mathbf{x}_{t-1} | \mathbf{x}_{t}, \mathbf{x}_0) = \mathbb{E}_{q(\mathbf{v}_{t-1})}\left[q(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_{t}, \mathbf{x}_0)\right]$. Since the distribution over $\mathbf{v}_{t-1}$ is explicitly considered, this joint diffusion model offers improved flexibility and expressiveness. We refer to this class of models as *reparameterized discrete diffusion models* (RDMs), as it yields an equivalent sampling process to the original formulation but via a reparameterized path.
 
 ## 4.2 Training
 
-Similar to previous diffusion models (Section 2), we define a joint generative process $p_{\mathbf{\theta}}(\mathbf{x}_{t-1}, \mathbf{v}_{t-1} | \mathbf{x}_t)$ and optimize the ELBO via the following factorization,
+Similar to previous diffusion models (§2), we define a joint generative process $p_{\mathbf{\theta}}(\mathbf{x}_{t-1}, \mathbf{v}_{t-1} | \mathbf{x}_t)$ and optimize the ELBO via the following factorization,
 
 $$\begin{align*}
     \log p(\mathbf{x}_0) \geq 
@@ -124,7 +124,7 @@ $$\begin{align*}
  \coloneqq \mathcal{L}_1(\mathbf{\theta}) - \sum_{t=2}^T \mathcal{L}_t(\mathbf{\theta}) + \text{const.}.
 \end{align*}$$
 
-Following standard practices in diffusion models (Hoogeboom et al., 2021; Austin et al., 2021), we randomly sample a time step $t$ and optimize $\mathbf{\theta}$ with respect to $\mathcal{L}_t(\mathbf{\theta})$. In our case, $\mathcal{L}_1(\mathbf{\theta}) = \mathbb{E}_{q(\mathbf{x}_{1}|\mathbf{x}_0)}\left[\log p_{\mathbf{\theta}}(\mathbf{x}_0|\mathbf{x}_1)\right]$; for $t > 1$, $\mathcal{L}_t$ decomposes into a sum of two expected KL divergences over $\mathbf{v}_{t-1}$ and $\mathbf{x}_{t-1}$ respectively (see Appendix D for the full derivation),
+Following standard practices in diffusion models (Hoogeboom et al., 2021; Austin et al., 2021), we randomly sample a time step $t$ and optimize $\mathbf{\theta}$ with respect to $\mathcal{L}_t(\mathbf{\theta})$. In our case, $\mathcal{L}_1(\mathbf{\theta}) = \mathbb{E}_{q(\mathbf{x}_{1}|\mathbf{x}_0)}\left[\log p_{\mathbf{\theta}}(\mathbf{x}_0|\mathbf{x}_1)\right]$; for $t > 1$, $\mathcal{L}_t$ decomposes into a sum of two expected KL divergences over $\mathbf{v}_{t-1}$ and $\mathbf{x}_{t-1}$ respectively (see §D for the full derivation),
 
 $$\begin{align*}
     \mathcal{L}_t(\mathbf{\theta}) = \mathbb{E}\left[\operatorname{KL}(q(\mathbf{v}_{t-1})\;\|\;p_{\mathbf{\theta}}(\mathbf{v}_{t-1}))\right] + \mathbb{E}\left[\operatorname{KL}(q(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t, \mathbf{x}_0)\;\|\;p_{\mathbf{\theta}}(\mathbf{x}_{t-1}|\mathbf{v}_{t-1}, \mathbf{x}_t))\right], \tag{5}
@@ -160,11 +160,11 @@ where the expectations are with respect to $q(\mathbf{x}_t|\mathbf{x}_0)$ and $q
 
 #### Parameterization.
 
-The decomposition in Eq. (5) suggests parameterizing each conditional of $p_{\mathbf{\theta}}(\mathbf{x}_{t-1}, \mathbf{v}_{t-1} | \mathbf{x}_t) = p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t)p_{\mathbf{\theta}}( \mathbf{v}_{t-1} | \mathbf{x}_t)$ separately. To simplify the model representation, we constrain $p_{\mathbf{\theta}}(\mathbf{v}_{t-1}| \mathbf{x}_t)$ to be the same as $q(\mathbf{v}_{t-1})$ so that the first KL term vanishes. In terms of $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t)$, it needs to approximate $q(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t, \mathbf{x}_0)$ for both $\mathbf{x}_0$ and $b_t = \mathbf{1}_{\mathbf{x}_t=\mathbf{x}_0}$. For the former, we approximate $\mathbf{x}_0$ with a neural network output $f(\mathbf{x}_t;\mathbf{\theta})$ (Section 2); for the latter, it is circumvented via a *teacher-forcing* approach. We leverage the fact that $b_t = \mathbf{1}_{\mathbf{x}_t=\mathbf{x}_0}$ is readily available during training and plug the oracle into $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t)$, which works well empirically and yields interesting implications as presented below.
+The decomposition in Equation 5 suggests parameterizing each conditional of $p_{\mathbf{\theta}}(\mathbf{x}_{t-1}, \mathbf{v}_{t-1} | \mathbf{x}_t) = p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t)p_{\mathbf{\theta}}( \mathbf{v}_{t-1} | \mathbf{x}_t)$ separately. To simplify the model representation, we constrain $p_{\mathbf{\theta}}(\mathbf{v}_{t-1}| \mathbf{x}_t)$ to be the same as $q(\mathbf{v}_{t-1})$ so that the first KL term vanishes. In terms of $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t)$, it needs to approximate $q(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t, \mathbf{x}_0)$ for both $\mathbf{x}_0$ and $b_t = \mathbf{1}_{\mathbf{x}_t=\mathbf{x}_0}$. For the former, we approximate $\mathbf{x}_0$ with a neural network output $f(\mathbf{x}_t;\mathbf{\theta})$ (§2); for the latter, it is circumvented via a *teacher-forcing* approach. We leverage the fact that $b_t = \mathbf{1}_{\mathbf{x}_t=\mathbf{x}_0}$ is readily available during training and plug the oracle into $p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{v}_{t-1}, \mathbf{x}_t)$, which works well empirically and yields interesting implications as presented below.
 
 #### Simplified Training Objectives.
 
-The discussion so far focuses on the diffusion process over a single token. We now slightly abuse the term and denote the sequence of tokens at step $t$ as $\mathbf{x}_{t,1:N} \coloneqq \{\mathbf{x}_{t,n}\}_{n=1}^N$, where the joint distribution factorizes over each token, $\mathbf{x}_{t,n}$ is the $n$-th token with $N$ being the sequence length.[^1] We show that the training objective $\mathcal{L}_t(\mathbf{\theta})$ for sequence $\mathbf{x}_{t,1:N}$ at the $t$-th step can be reduced to a surprisingly simple expression (see Appendix E for the proof and its connection to previous works) as follows,
+The discussion so far focuses on the diffusion process over a single token. We now slightly abuse the term and denote the sequence of tokens at step $t$ as $\mathbf{x}_{t,1:N} \coloneqq \{\mathbf{x}_{t,n}\}_{n=1}^N$, where the joint distribution factorizes over each token, $\mathbf{x}_{t,n}$ is the $n$-th token with $N$ being the sequence length.[^1] We show that the training objective $\mathcal{L}_t(\mathbf{\theta})$ for sequence $\mathbf{x}_{t,1:N}$ at the $t$-th step can be reduced to a surprisingly simple expression (see §E for the proof and its connection to previous works) as follows,
 
 $$\begin{align*}
     \mathcal{L}_t(\mathbf{\theta}) =
@@ -182,7 +182,7 @@ Decoding text from discrete diffusion processes usually starts with a sequence c
 
 #### Recursive Computation for $b_t$.
 
-The key challenge in decoding is to compute $b_{t,n} = \mathbf{1}_{\mathbf{x}_{t,n} = \mathbf{x}_{0,n}}$ in Eq. (4), which is intractable since we lack access to the ground truth $\mathbf{x}_{0,n}$ as in training. We circumvent this issue by leveraging a recursive computation based on the functionality of $\mathbf{v}_{t-1,n}$. Starting with $b_{T,n} = 0$, we compute $b_{t-1,n}$ as
+The key challenge in decoding is to compute $b_{t,n} = \mathbf{1}_{\mathbf{x}_{t,n} = \mathbf{x}_{0,n}}$ in Equation 4, which is intractable since we lack access to the ground truth $\mathbf{x}_{0,n}$ as in training. We circumvent this issue by leveraging a recursive computation based on the functionality of $\mathbf{v}_{t-1,n}$. Starting with $b_{T,n} = 0$, we compute $b_{t-1,n}$ as
 
 $$\begin{align*}
     b_{t-1,n} = \left(b_{t,n} \land v_{t-1,n}^{(1)}\right)\lor v_{t-1,n}^{(2)}.\tag{7}
@@ -210,7 +210,7 @@ Intuitively, $b_{t,1:N}$ represents a frontier set that stores the denoised toke
 
  Draw $\widetilde{\mathbf{x}}_{0,n} \sim \operatorname{Categorical}\left(f\!\left(\mathbf{x}_{t,n};\mathbf{\theta}\right)\!/\tau\right)$;
 
- Generate $\mathbf{v}_{t-1,n}$ according to Eq. (8);
+ Generate $\mathbf{v}_{t-1,n}$ according to Equation 8;
 
  **if** $b_{t,n} = 1$ **then**
 
@@ -236,21 +236,21 @@ Intuitively, $b_{t,1:N}$ represents a frontier set that stores the denoised toke
 
 #### Generating $\mathbf{v}_{t-1}$.
 
-As shown in Eq. (4), a naïve approach of generating $\mathbf{v}_{t-1}$ is by drawing $\mathbf{v}_{t-1,n} \sim \operatorname{Bernoulli}\left(\mathbf{\lambda}_{t-1}\right)$ for each token $n$. However, this assigns equal routing probability $\mathbf{\lambda}_{t-1}$ to all tokens, which may be sub-optimal for routing different tokens to distinct states. This observation motivates us to employ a more discriminative routing mechanism, where only tokens with high confidence from neural networks are denoised (Ghazvininejad et al., 2019; Savinov et al., 2022; Chang et al., 2022). At each step, assume $\mathbf{v}_{t-1,n}^{(1)}$ and $\mathbf{v}_{t-1,n}^{(2)}$ are set to $1$ and $0$ by default, respectively. We feed the noisy sequence $\mathbf{x}_{t,1:N}$ into the neural network and collect the output $f(\mathbf{x}_{t,n};\mathbf{\theta})$ for each token $n$. After that, We obtain token scores $s_{t,n}$ by taking the maximum value of $f(\mathbf{x}_{t,n};\mathbf{\theta}) \in (0,1)^K$, which reflects the model confidence. $\mathbf{v}_{t-1,n}$ is then set to 1 only when $s_{t,n}$ is among the $k$ largest scores. Formally,
+As shown in Equation 4, a naïve approach of generating $\mathbf{v}_{t-1}$ is by drawing $\mathbf{v}_{t-1,n} \sim \operatorname{Bernoulli}\left(\mathbf{\lambda}_{t-1}\right)$ for each token $n$. However, this assigns equal routing probability $\mathbf{\lambda}_{t-1}$ to all tokens, which may be sub-optimal for routing different tokens to distinct states. This observation motivates us to employ a more discriminative routing mechanism, where only tokens with high confidence from neural networks are denoised (Ghazvininejad et al., 2019; Savinov et al., 2022; Chang et al., 2022). At each step, assume $\mathbf{v}_{t-1,n}^{(1)}$ and $\mathbf{v}_{t-1,n}^{(2)}$ are set to $1$ and $0$ by default, respectively. We feed the noisy sequence $\mathbf{x}_{t,1:N}$ into the neural network and collect the output $f(\mathbf{x}_{t,n};\mathbf{\theta})$ for each token $n$. After that, We obtain token scores $s_{t,n}$ by taking the maximum value of $f(\mathbf{x}_{t,n};\mathbf{\theta}) \in (0,1)^K$, which reflects the model confidence. $\mathbf{v}_{t-1,n}$ is then set to 1 only when $s_{t,n}$ is among the $k$ largest scores. Formally,
 
 $$\begin{align*}
     s_{t,n} \coloneqq \max\limits_{1\leq j \leq K} f_j(\mathbf{x}_{t,n};\mathbf{\theta}), \quad \mathcal{P}_{t-1} = \mathop{\mathrm{arg\,topk}}\limits_{1\leq n \leq N} \{s_{t,n}\}_{n=1}^N, \quad \mathbf{v}_{t-1,n}^{(i)} = \mathbf{1}_{n \in \mathcal{P}_{t-1}},\tag{8}
 \end{align*}$$
 
-where $i = 1$ if $b_{t,n} = 1$ and $i = 2$ otherwise. This strategy is more informative, as the router can compare token scores to determine their states. Note that $\mathbf{v}_{t-1}$ is now defined as a function of model scores and its explicit probability distribution is possibly different from the one used in training; however, thanks to Section 4.2, the diffusion model corresponding to this routing distribution can also be trained effectively with the shared surrogate objective, justifying the usage of the adaptive strategy.
+where $i = 1$ if $b_{t,n} = 1$ and $i = 2$ otherwise. This strategy is more informative, as the router can compare token scores to determine their states. Note that $\mathbf{v}_{t-1}$ is now defined as a function of model scores and its explicit probability distribution is possibly different from the one used in training; however, thanks to §4.2, the diffusion model corresponding to this routing distribution can also be trained effectively with the shared surrogate objective, justifying the usage of the adaptive strategy.
 
 ## 4.4 Implementation
 
-Algorithms 1 and 2 list the full pseudo-codes for training and sampling of RDMs, respectively. Note that the loop over the sequence length $N$ is computed in parallel. The developed formulation of RDMs offers great flexibility for both training and sampling. For instance, we can pass a custom $\lambda_{t-1}$ to reweigh the loss for training, similar to continuous diffusion models. Besides, the denoised token states $\widetilde{\mathbf{x}}_0$ during decoding can be obtained in various ways, such as sampling with annealed temperatures or simply taking the $\arg\max$ of $f\left(\mathbf{x}_{t,n};\mathbf{\theta}\right)$. Please refer to Appendix F for the full implementation details.
+Algorithms 1 and 2 list the full pseudo-codes for training and sampling of RDMs, respectively. Note that the loop over the sequence length $N$ is computed in parallel. The developed formulation of RDMs offers great flexibility for both training and sampling. For instance, we can pass a custom $\lambda_{t-1}$ to reweigh the loss for training, similar to continuous diffusion models. Besides, the denoised token states $\widetilde{\mathbf{x}}_0$ during decoding can be obtained in various ways, such as sampling with annealed temperatures or simply taking the $\arg\max$ of $f\left(\mathbf{x}_{t,n};\mathbf{\theta}\right)$. Please refer to §F for the full implementation details.
 
 # 5 Experiments
 
-We evaluate our model on various text generation benchmarks, including machine translation (Section 5.1), open-ended text generation (Appendix H.3), question generation, and paraphrasing (Section 5.2). Our implementation is based on `FairSeq` toolkit (Ott et al., 2019); more detailed experimental setup and analyses can be found in Appendixs F and H, respectively.
+We evaluate our model on various text generation benchmarks, including machine translation (§5.1), open-ended text generation (§H.3), question generation, and paraphrasing (§5.2). Our implementation is based on `FairSeq` toolkit (Ott et al., 2019); more detailed experimental setup and analyses can be found in §§F and H, respectively.
 
 ## 5.1 Machine Translation
 
@@ -260,14 +260,14 @@ We conducted machine translation experiments on three standard benchmarks: `IWSL
 
 #### Results.
 
-As seen from Table 1, existing discrete diffusion models usually perform badly on the translation task and do not scale well for large-sized datasets. In particular, multinomial diffusion achieves worse translation quality albeit with more iterations and fails to decode decently on `WMT14``EN-DE` dataset. The proposed reparameterization yields significant performance boosts (about 3‘ 20 BLEU improvements) on both absorbing and multinomial diffusion across all datasets and iteration steps. We also observe that the performance gain is much more significant for multinomial diffusion, which is possibly due to the fix of its degenerated behavior (more details are in Section 5.4). Our approach effectively scales diffusion models to larger datasets, outperforming previous non-autoregressive baselines `CMLM` (Ghazvininejad et al., 2019), and achieves promising results even competitive with autoregressive baselines. Besides, RDMs perform significantly better than continuous diffusion models `CDCD` (Dieleman et al., 2022) while running with more than $8\times$ fewer iterations.
+As seen from Table 1, existing discrete diffusion models usually perform badly on the translation task and do not scale well for large-sized datasets. In particular, multinomial diffusion achieves worse translation quality albeit with more iterations and fails to decode decently on `WMT14``EN-DE` dataset. The proposed reparameterization yields significant performance boosts (about 3‘ 20 BLEU improvements) on both absorbing and multinomial diffusion across all datasets and iteration steps. We also observe that the performance gain is much more significant for multinomial diffusion, which is possibly due to the fix of its degenerated behavior (more details are in §5.4). Our approach effectively scales diffusion models to larger datasets, outperforming previous non-autoregressive baselines `CMLM` (Ghazvininejad et al., 2019), and achieves promising results even competitive with autoregressive baselines. Besides, RDMs perform significantly better than continuous diffusion models `CDCD` (Dieleman et al., 2022) while running with more than $8\times$ fewer iterations.
 
-**Tabla 1.** BLEU score comparisons on `IWSLT14``DE-EN`, `WMT14``EN-DE`, and `WMT16``EN-RO` benchmarks. ^\*^ denotes results reported from previous work.
+**Tabla 1.** BLEU score comparisons on `IWSLT14``DE-EN`, `WMT14``EN-DE`, and `WMT16``EN-RO` benchmarks. $^{*}$ denotes results reported from previous work.
 
 |  | Model | \# Iterations | `IWSLT14``DE-EN` |  | `WMT16``EN-RO` |  | `WMT14``EN-DE` |  |
 |:---|:---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
 |  |  |  | Vanilla | Reparam. | Vanilla | Reparam. | Vanilla | Reparam. |
-| **Continuous Diffusion** | CDCD (Dieleman et al., 2022) | 200 | – |  | – |  | 20.0^\*^ |  |
+| **Continuous Diffusion** | CDCD (Dieleman et al., 2022) | 200 | – |  | – |  | 20.0$^{*}$ |  |
 | **Discrete Diffusion** | Multinomial Diffusion (Hoogeboom et al., 2021) | 2 | 23.05 |  28.01 | 26.61 |  30.16 | 4.28 |  21.43 |
 |  |  | 4 | 24.24 |  30.57 | 27.81 |  31.70 | 4.31 |  24.05 |
 |  |  | 10 | 21.28 |  32.23 | 25.25 |  33.00 | 6.94 |  25.63 |
@@ -279,10 +279,10 @@ As seen from Table 1, existing discrete diffusion models usually perform badly 
 |  |  | 16 | 28.38 |  34.41 | 30.79 |  33.82 | 22.07 |  27.58 |
 |  |  | 25 | 28.93 |  34.49 | 30.56 |  33.99 | 22.52 |  **27.59** |
 | Non-autoregressive Models | CMLM (Ghazvininejad et al., 2019) | 16 | 32.18 |  | 32.90 |  | 25.00 |  |
-|  | CMLM+SMART (Ghazvininejad et al., 2020) | 10 | 30.74^\*^ |  | 32.71^\*^ |  | 25.10^\*^ |  |
-|  | Levenshtein Transformer (Gu et al., 2019) | Adaptive | \- |  | \- |  | 25.20^\*^ |  |
-|  | DisCo (Kasai et al., 2020) | Adaptive | \- |  | \- |  | 25.64^\*^ |  |
-|  | CMLMC (Huang et al., 2022) | 10 | 34.28^\*^ |  | 34.14^\*^ |  | 26.40^\*^ |  |
+|  | CMLM+SMART (Ghazvininejad et al., 2020) | 10 | 30.74$^{*}$ |  | 32.71$^{*}$ |  | 25.10$^{*}$ |  |
+|  | Levenshtein Transformer (Gu et al., 2019) | Adaptive | \- |  | \- |  | 25.20$^{*}$ |  |
+|  | DisCo (Kasai et al., 2020) | Adaptive | \- |  | \- |  | 25.64$^{*}$ |  |
+|  | CMLMC (Huang et al., 2022) | 10 | 34.28$^{*}$ |  | 34.14$^{*}$ |  | 26.40$^{*}$ |  |
 | **Autoregressive Models** | Transformer-base (Vaswani et al., 2017) | n.a. | **34.51** |  | **34.16** |  | 27.53 |  |
 
 ## 5.2 Question Generation and Paraphrasing
@@ -307,7 +307,7 @@ We report comparisons among discrete diffusion, continuous diffusion, and auto-r
 | Linear $\left(\lambda_{t-1}^{(2)} \!=\! 1 - \frac{t-1}{T}\right)$ | **31.04** | **33.91** |
 | Constant $\left(\lambda_{t-1}^{(2)} \!=\! 1\right)$ | 29.75 | 32.57 |
 
-This section explores the impact of improved training and decoding techniques developed for RDMs. Concerning the *training* aspect, we compare the derived loss objective, which takes the form of a reweighting cross-entropy function (Section 4.2), with that of traditional discrete diffusion models. As for *decoding*, we evaluate the effectiveness of the discriminative routing mechanism (Section 4.3) against the vanilla strategy that randomly denoises tokens. The overall comparison is presented in Figure 2a (as well as Figures 3a and 3b in Appendix H.4). The results indicate that adopting either the improved training or decoding scheme leads to a significant performance boost over vanilla baselines, which can be further amplified by integrating both. In particular, we discover that the inferior performance of vanilla multinomial diffusion stems from *both* inadequate training and ineffective decoding. Improving either the training or decoding process results in gains of over 10‘ 20 BLEU points, allowing the model to scale well for more decoding steps. Besides, we also ablate the design choice of reweighting strategies (Section 4.2) in Table 2, and observe that a linear heuristic proposed in (Bond-Taylor et al., 2022) yields large improvements in performance on `IWSLT14``DE-EN`. Therefore, this reweighting scheme is adopted by default unless specified otherwise.
+This section explores the impact of improved training and decoding techniques developed for RDMs. Concerning the *training* aspect, we compare the derived loss objective, which takes the form of a reweighting cross-entropy function (§4.2), with that of traditional discrete diffusion models. As for *decoding*, we evaluate the effectiveness of the discriminative routing mechanism (§4.3) against the vanilla strategy that randomly denoises tokens. The overall comparison is presented in Figure 2a (as well as Figures 3a and 3b in §H.4). The results indicate that adopting either the improved training or decoding scheme leads to a significant performance boost over vanilla baselines, which can be further amplified by integrating both. In particular, we discover that the inferior performance of vanilla multinomial diffusion stems from *both* inadequate training and ineffective decoding. Improving either the training or decoding process results in gains of over 10‘ 20 BLEU points, allowing the model to scale well for more decoding steps. Besides, we also ablate the design choice of reweighting strategies (§4.2) in Table 2, and observe that a linear heuristic proposed in (Bond-Taylor et al., 2022) yields large improvements in performance on `IWSLT14``DE-EN`. Therefore, this reweighting scheme is adopted by default unless specified otherwise.
 
 *(a)*
 
@@ -321,49 +321,49 @@ This section visualizes the performance-runtime comparison among different text 
 
 ## 5.4 Examples
 
-This section illustrates the samples generated by RDMs. We focus on the case of multinominal diffusion and its reparameterized variant; a more comprehensive analysis can be found in Appendix H.5.
+This section illustrates the samples generated by RDMs. We focus on the case of multinominal diffusion and its reparameterized variant; a more comprehensive analysis can be found in §H.5.
 
 #### Multinomial Diffusion Does Not Decode Iteratively.
 
-As seen in Table 4, we observe that across all text generation tasks, vanilla multinomial diffusion only generates the hypothesis at the *first* iteration and gets stuck in the same state thereafter. This means multinomial diffusion decodes in one shot and does not leverage the iterative process for further refinement. In Appendix H.5, we show that this abnormal behavior is primarily due to its degenerated backward formulation, which can be neatly fixed by our reparameterization. The resulting behavior is much more expected and leads to better generation quality.
+As seen in Table 4, we observe that across all text generation tasks, vanilla multinomial diffusion only generates the hypothesis at the *first* iteration and gets stuck in the same state thereafter. This means multinomial diffusion decodes in one shot and does not leverage the iterative process for further refinement. In §H.5, we show that this abnormal behavior is primarily due to its degenerated backward formulation, which can be neatly fixed by our reparameterization. The resulting behavior is much more expected and leads to better generation quality.
 
 #### The Slow Convergence of Continuous Diffusion.
 
 We also demonstrate the down-sampled dynamics during the generation of DiffuSeq. In contrast to discrete diffusion models, where relevant tokens emerge within only a few steps, continuous diffusion hardly decodes meaningful tokens until the $1000$-th iteration or later. This validates our hypothesis that the Gaussian diffusion over token embeddings is noisy and slow by design; furthermore, many diffusing steps are required to emit a significant change over token states due to the rounding quantization (see Table 12 for an illustration).
 
-**Tabla 3.** Comparisons among different text generators on `QG` and `QQP`. ^†^ numbers are taken from Gong et al. (2022). All discrete diffusion models are run with 10 steps.
+**Tabla 3.** Comparisons among different text generators on `QG` and `QQP`. $^{\text{†}}$ numbers are taken from Gong et al. (2022). All discrete diffusion models are run with 10 steps.
 
 | Task | Model | BLEU $\uparrow$ | ROUGE-L $\uparrow$ | BERTScore $\uparrow$ | Dist-$1 \uparrow$ |
 |:---|:---|:--:|:--:|:--:|:--:|
-| `QG` | Transformer-base^†^ | 0.1663 | 0.3441 | 0.6307 | 0.9309 |
-|  | GPT2-base FT^†^ | 0.0741 | 0.2714 | 0.6052 | 0.9602 |
-|  | GPT2-large FT^†^ | 0.1110 | 0.3215 | 0.6346 | **0.9670** |
-|  | GPVAE-T5^†^ | 0.1251 | 0.3390 | 0.6308 | 0.9381 |
-|  | NAR-LevT^†^ | 0.0930 | 0.2893 | 0.5491 | 0.8914 |
-|  | DiffuSeq^†^ | 0.1731 | **0.3665** | 0.6123 | 0.9056 |
+| `QG` | Transformer-base$^{\text{†}}$ | 0.1663 | 0.3441 | 0.6307 | 0.9309 |
+|  | GPT2-base FT$^{\text{†}}$ | 0.0741 | 0.2714 | 0.6052 | 0.9602 |
+|  | GPT2-large FT$^{\text{†}}$ | 0.1110 | 0.3215 | 0.6346 | **0.9670** |
+|  | GPVAE-T5$^{\text{†}}$ | 0.1251 | 0.3390 | 0.6308 | 0.9381 |
+|  | NAR-LevT$^{\text{†}}$ | 0.0930 | 0.2893 | 0.5491 | 0.8914 |
+|  | DiffuSeq$^{\text{†}}$ | 0.1731 | **0.3665** | 0.6123 | 0.9056 |
 |  | Absorbing | 0.1738 | 0.3503 | 0.6312 | 0.9095 |
 |  | RDM-absorbing | 0.1791 | 0.3565 | **0.6393** | 0.9202 |
 |  | Multinomial | 0.1696 | 0.3429 | 0.6188 | 0.8990 |
 |  | RDM-multinomial | **0.1802** | 0.3550 | 0.6310 | 0.9082 |
-| `QQP` | Transformer-base^†^ | **0.2722** | 0.5748 | 0.8381 | 0.9748 |
-|  | GPT2-base FT^†^ | 0.1980 | 0.5212 | 0.8246 | 0.9798 |
-|  | GPT2-large FT^†^ | 0.2059 | 0.5415 | 0.8363 | 0.9819 |
-|  | GPVAE-T5^†^ | 0.2409 | 0.5886 | 0.8466 | 0.9688 |
-|  | NAR-LevT^†^ | 0.2268 | 0.5795 | 0.8344 | 0.9790 |
-|  | DiffuSeq^†^ | 0.2413 | 0.5880 | 0.8365 | 0.9807 |
+| `QQP` | Transformer-base$^{\text{†}}$ | **0.2722** | 0.5748 | 0.8381 | 0.9748 |
+|  | GPT2-base FT$^{\text{†}}$ | 0.1980 | 0.5212 | 0.8246 | 0.9798 |
+|  | GPT2-large FT$^{\text{†}}$ | 0.2059 | 0.5415 | 0.8363 | 0.9819 |
+|  | GPVAE-T5$^{\text{†}}$ | 0.2409 | 0.5886 | 0.8466 | 0.9688 |
+|  | NAR-LevT$^{\text{†}}$ | 0.2268 | 0.5795 | 0.8344 | 0.9790 |
+|  | DiffuSeq$^{\text{†}}$ | 0.2413 | 0.5880 | 0.8365 | 0.9807 |
 |  | Absorbing | 0.2382 | 0.5834 | 0.8294 | 0.9566 |
 |  | RDM-absorbing | 0.2510 | **0.5945** | **0.8472** | **0.9849** |
 |  | Multinomial | 0.2070 | 0.5539 | 0.7985 | 0.9175 |
 |  | RDM-multinomial | 0.2498 | 0.5886 | 0.8466 | 0.9817 |
 
-**Tabla 4.** Qualitative samples of test paraphrases generated from different diffusion models on `QQP` dataset. ^‡^ texts are truncated to fit into the table. Words are in lower case.
+**Tabla 4.** Qualitative samples of test paraphrases generated from different diffusion models on `QQP` dataset. $^{\text{‡}}$ texts are truncated to fit into the table. Words are in lower case.
 
 | **Source:** how can one increase concentration? |  |  |
 |:---|:--:|:---|
 | **Reference:** how can i improve my concentration? |  |  |
 |  | \# Iter. | Decodes |
-| DiffuSeq | 0 | $\circ$ skeptical coli ##zam gael erika calves wharf \[unused791\]^‡^ |
-|  | 500 | $\circ$ cessna i perez newark ? venezuelan regeneration 283 zhejiang^‡^ |
+| DiffuSeq | 0 | $\circ$ skeptical coli ##zam gael erika calves wharf \[unused791\]$^{\text{‡}}$ |
+|  | 500 | $\circ$ cessna i perez newark ? venezuelan regeneration 283 zhejiang$^{\text{‡}}$ |
 |  | 1000 | $\circ$ johanna 730 i improve terminals ? |
 |  | 1500 | $\circ$ how do i improve concentration ? |
 |  | 2000 | $\circ$ how do i improve concentration ? |
@@ -384,7 +384,7 @@ We also demonstrate the down-sampled dynamics during the generation of DiffuSeq.
 
 This work presents an extensive analysis of discrete diffusion models. Based on the developed understanding, we propose a family of *reparameterized discrete diffusion models* (RDMs) that significantly improve previous work in both training and decoding. We evaluate the proposed model family in various text generation benchmarks and demonstrate the boosted generation quality.
 
-RDMs define a general framework for discrete diffusion processes and can be extended in several ways. For instance, RDMs are currently confined to generating *fixed-length* sentences and rely on an explicit length prediction module to propose the sequence length. It would be interesting to extend the model to enable variable-length sequence generation. Besides, our proposed adaptive routing mechanism (Section 4.3) makes the initial attempt to unleash the expressiveness of RDMs; the shared training objective (Section 4.2) allows more advanced search methods to be incorporated into the sampling process for better generation quality. A further investigation into this direction is left as future work.
+RDMs define a general framework for discrete diffusion processes and can be extended in several ways. For instance, RDMs are currently confined to generating *fixed-length* sentences and rely on an explicit length prediction module to propose the sequence length. It would be interesting to extend the model to enable variable-length sequence generation. Besides, our proposed adaptive routing mechanism (§4.3) makes the initial attempt to unleash the expressiveness of RDMs; the shared training objective (§4.2) allows more advanced search methods to be incorporated into the sampling process for better generation quality. A further investigation into this direction is left as future work.
 
 ### Acknowledgements
 
@@ -408,7 +408,7 @@ There has been a surge of recent interest in adapting continuous diffusion model
 
 ## A.2 Iterative Non-autoregressive Text Generation
 
-Diffusion-based generative models are closely related to iterative non-autoregressive generation (Gu et al., 2018) in the context of machine translation. The generation process often involves iterative refinement (Lee et al., 2018; Ghazvininejad et al., 2019; Stern et al., 2019; Gu et al., 2019; Kasai et al., 2020; Ghazvininejad et al., 2020; Huang et al., 2022). Our adaptive routing mechanism (Section 4.3) takes inspiration from the heuristic used in CMLM (Ghazvininejad et al., 2019), which refines the sequence by masking tokens with low model confidence. However, unlike CMLM, our approach only integrates the masking heuristic within the routing mechanism at each diffusion step, rather than relying entirely on it for decoding. This makes the decoding procedure governed by the formulated diffusion process and helps achieve better performance in practice.
+Diffusion-based generative models are closely related to iterative non-autoregressive generation (Gu et al., 2018) in the context of machine translation. The generation process often involves iterative refinement (Lee et al., 2018; Ghazvininejad et al., 2019; Stern et al., 2019; Gu et al., 2019; Kasai et al., 2020; Ghazvininejad et al., 2020; Huang et al., 2022). Our adaptive routing mechanism (§4.3) takes inspiration from the heuristic used in CMLM (Ghazvininejad et al., 2019), which refines the sequence by masking tokens with low model confidence. However, unlike CMLM, our approach only integrates the masking heuristic within the routing mechanism at each diffusion step, rather than relying entirely on it for decoding. This makes the decoding procedure governed by the formulated diffusion process and helps achieve better performance in practice.
 
 # B Extended Background about Discrete Diffusion Models
 
@@ -538,7 +538,7 @@ $$\begin{align*}
 
 # C Derivation for Theorem 3.1
 
-In this section, we provide the derivation for Eq. (2) based on Bayes’ rule.
+In this section, we provide the derivation for Equation 2 based on Bayes’ rule.
 
 *Proof.* We denote $\mathbf{P}_t \in \mathbb{R}^{K \times K}$ as the probability transition matrix for the $t$-th step, where $[\mathbf{P}_t]_{ij} = p(\mathbf{x}_t = j|\mathbf{x}_{x-1} = i)$ and thus the probability distribution in the forward process can be described as $q(\mathbf{x}_t | \mathbf{x}_{t-1}) = \operatorname{Categorical}\left(\mathbf{x}_t;\mathbf{P}_t^\top \mathbf{x}_{t-1}\right)$. It is then easy to see that
 
@@ -638,7 +638,7 @@ $$\begin{align*}
 .
 \end{align*}$$
 
-# E Derivation for Eq. (6) and Discussions
+# E Derivation for Equation 6 and Discussions
 
 *Proof.* We first consider the loss objective at each step for *each token* at $n$-th position, which can be expanded as follows,
 
@@ -790,11 +790,11 @@ The detailed configuration for the neural network is listed in Table 6.
 
 ## F.3 Training
 
-We allocate a large number of diffusion time steps for training, such as 50 or 100. We found the number of diffusion steps *in training* does not affect the performance too much. Note that decoding can be performed with an arbitrary number of iterations by choosing the appropriate step size $\Delta t > 1$. That is, we can decode by sampling $\mathbf{x}_{t-\Delta t} \sim p_{\mathbf{\theta}}(\mathbf{x}_{t-\Delta t} | \mathbf{x}_{t})$, following a similar treatment as Eq. (15).
+We allocate a large number of diffusion time steps for training, such as 50 or 100. We found the number of diffusion steps *in training* does not affect the performance too much. Note that decoding can be performed with an arbitrary number of iterations by choosing the appropriate step size $\Delta t > 1$. That is, we can decode by sampling $\mathbf{x}_{t-\Delta t} \sim p_{\mathbf{\theta}}(\mathbf{x}_{t-\Delta t} | \mathbf{x}_{t})$, following a similar treatment as Equation 15.
 
 Modern Transformer models usually process input sequences that are associated with some special symbols, such as the begin-of-sentence symbol `<bos>`, eos-of-sentence symbol `<eos>`, padding symbol `<pad>`, and so on. We found it beneficial to treat these special symbols as normal tokens in vanilla/reparameterized absorbing diffusion (and thus these symbols can be noised), but this treatment leads to much worse performance in vanilla/reparameterized multinomial diffusion.
 
-We also adopt conditioned training (details in Appendix G) to further improve the model, which leads to consistent improvements upon vanilla training. Its effect is ablated in Table 7. In particular, conditioned training leads to almost $2$ BLEU improvements over vanilla diffusion processes but the gain becomes marginal for our reparameterized variants.
+We also adopt conditioned training (details in §G) to further improve the model, which leads to consistent improvements upon vanilla training. Its effect is ablated in Table 7. In particular, conditioned training leads to almost $2$ BLEU improvements over vanilla diffusion processes but the gain becomes marginal for our reparameterized variants.
 
 The detailed configuration for the optimization hyper-parameters is listed in Table 6.
 
@@ -813,13 +813,13 @@ Like common diffusion models, we use an exponential moving average (EMA) to trac
 
 For translation experiments, we use 5 length candidates, decode them in parallel, and select the sequence with the highest model score as the final output. For question generation and paraphrasing, we follow DiffuSeq (Gong et al., 2022) to use MBR decoding with 10 samples to ensure a head-to-head comparison. The candidates in MBR decoding are generated in the following manner: first selecting 3 length candidates, and then sampling 3,3, and 4 additional sentences for each length size, resulting in 10 candidates in total.
 
-We also investigate several components of the adaptive decoding algorithm (Section 4.3) and provide more implementation details below:
+We also investigate several components of the adaptive decoding algorithm (§4.3) and provide more implementation details below:
 
-The top-$k$ selection mechanism in Eq. (8), which is deterministic by design, can also be made stochastic. In particular, instead of directly selecting those tokens with top-$k$ largest scores, we first add Gumbel noise to the score $s_{t,n}$ of each token, and then fetch the top-$k$ tokens with the largest perturbed scores. This is inspired by previous work that aims to sample multiple items from a set without replacement (Vieira, 2014; Kool et al., 2019; Kool et al., 2020); however, this simple approach brings several benefits in that the selection of $k$ tokens from the sequence could involve extra randomness, and this might be helpful for exploration during decoding.
+The top-$k$ selection mechanism in Equation 8, which is deterministic by design, can also be made stochastic. In particular, instead of directly selecting those tokens with top-$k$ largest scores, we first add Gumbel noise to the score $s_{t,n}$ of each token, and then fetch the top-$k$ tokens with the largest perturbed scores. This is inspired by previous work that aims to sample multiple items from a set without replacement (Vieira, 2014; Kool et al., 2019; Kool et al., 2020); however, this simple approach brings several benefits in that the selection of $k$ tokens from the sequence could involve extra randomness, and this might be helpful for exploration during decoding.
 
-Recall that during decoding, the role of $\mathbf{v}_{t-1,n}^{(1)}$ is to indicate whether the token can remain in the denoised state, while $\mathbf{v}_{t-1,n}^{(2)}$ is used to denoise the token that is currently noisy. In Eq. (8), both of them would be set to 1 as long as the $n$-th token belongs to the top-$k$ set. However, we observe that $\mathbf{v}_{t-1,n}^{(1)}$ and $\mathbf{v}_{t-1,n}^{(2)}$ can also be generated differently. For example, one might adopt a more conservative approach, where already denoised tokens rarely or never turn back to the noise. We implemented a strategy to achieve this by imposing more constraints over $\mathbf{v}_{t-1,n}^{(1)}$: $\mathbf{v}_{t-1,n}^{(i)} = \mathbf{1}_{(n \in \mathcal{P}_{t-1}) \lor (s_{t,n} > s_{t+1,n}) \lor (\mathbf{x}_{t,n} \neq \mathbf{x}_{t+1,n})}$, where we set $\mathbf{v}_{t-1,n}^{(1)} = 0$ only when its corresponding token score is not in the top-$k$ set and indeed becomes smaller than the previous iteration. Intuitively, this means the denoised tokens should remain as denoised most time, except that the Transformer model becomes less confident and requires re-prediction. This is one of many possible approaches to achieving such control, as our framework allows us to do such conditioning flexibly; we find this strategy works sometimes better than the vanilla approach, especially on `IWSLT14``DE-EN` dataset.
+Recall that during decoding, the role of $\mathbf{v}_{t-1,n}^{(1)}$ is to indicate whether the token can remain in the denoised state, while $\mathbf{v}_{t-1,n}^{(2)}$ is used to denoise the token that is currently noisy. In Equation 8, both of them would be set to 1 as long as the $n$-th token belongs to the top-$k$ set. However, we observe that $\mathbf{v}_{t-1,n}^{(1)}$ and $\mathbf{v}_{t-1,n}^{(2)}$ can also be generated differently. For example, one might adopt a more conservative approach, where already denoised tokens rarely or never turn back to the noise. We implemented a strategy to achieve this by imposing more constraints over $\mathbf{v}_{t-1,n}^{(1)}$: $\mathbf{v}_{t-1,n}^{(i)} = \mathbf{1}_{(n \in \mathcal{P}_{t-1}) \lor (s_{t,n} > s_{t+1,n}) \lor (\mathbf{x}_{t,n} \neq \mathbf{x}_{t+1,n})}$, where we set $\mathbf{v}_{t-1,n}^{(1)} = 0$ only when its corresponding token score is not in the top-$k$ set and indeed becomes smaller than the previous iteration. Intuitively, this means the denoised tokens should remain as denoised most time, except that the Transformer model becomes less confident and requires re-prediction. This is one of many possible approaches to achieving such control, as our framework allows us to do such conditioning flexibly; we find this strategy works sometimes better than the vanilla approach, especially on `IWSLT14``DE-EN` dataset.
 
-Another important hyper-parameter during decoding is $k$, the number of tokens to be in denoised states at each iteration for our discriminative routing mechanism (Section 4.3). To ensure that the degree of noise decreases as the generation process proceeds, we schedule $k$ to increase from $1$ to $N$ monotonically as the diffusion step $t$ goes from $T$ to $1$. We set $k$ to follow either a $\{\text{cosine}, \text{linear}\}$ scheme based on the development set performance. The cosine strategy yields $k = \left\lfloor \cos \frac{\pi t}{2T} \cdot N\right\rfloor$, while the linear variant gives $k = \left\lfloor \left(1 - \frac{t}{T}\right) \cdot N\right\rfloor$.
+Another important hyper-parameter during decoding is $k$, the number of tokens to be in denoised states at each iteration for our discriminative routing mechanism (§4.3). To ensure that the degree of noise decreases as the generation process proceeds, we schedule $k$ to increase from $1$ to $N$ monotonically as the diffusion step $t$ goes from $T$ to $1$. We set $k$ to follow either a $\{\text{cosine}, \text{linear}\}$ scheme based on the development set performance. The cosine strategy yields $k = \left\lfloor \cos \frac{\pi t}{2T} \cdot N\right\rfloor$, while the linear variant gives $k = \left\lfloor \left(1 - \frac{t}{T}\right) \cdot N\right\rfloor$.
 
 Based on our preliminary experiments, we discerned that while these components indeed have an influence on task performance, their impact is relatively minor compared to the primary improvements (e.g., reweighted training and adaptive decoding), as elucidated in the main paper.
 
@@ -827,7 +827,7 @@ To perform conditional generation, we delegate the full task of conditioning to 
 
 # G Extension: Improved Training with Conditioning
 
-Training discrete diffusion models usually involves a heavy amount of randomness. For instance, at each training iteration, one has to sample a time step and corrupt a random subset of sequence tokens for denoising. To control the introduced variance, we adopt a simple yet effective conditioning strategy that uses multiple samples to perform training. The key idea is conceptually simple: we start with sampling two *i.i.d.* time steps $s, t \sim \operatorname{Uniform}(T)$ (without the loss of generality, we assume $s < t$). After that, we draw $\mathbf{x}_t \sim q(\mathbf{x}_t | \mathbf{x}_0)$ as usual, but condition the sample at step $s$ by drawing from $q(\mathbf{x}_{s} | \mathbf{x}_0) = \mathbb{E}_{q(\mathbf{x}_t|\mathbf{x}_0)}\left[q(\mathbf{x}_s|\mathbf{x}_t,\mathbf{x}_0)\right] \approx q(\mathbf{x}_s|\mathbf{x}_t,\mathbf{x}_0)$. The losses (Eq. (6)) at step $s$ and $t$ are then estimated individually and averaged to obtain the final training objective. In case $s = t$, we simply drop the conditioning and sample $\mathbf{x}_s \sim (\mathbf{x}_s | \mathbf{x}_0)$ instead.
+Training discrete diffusion models usually involves a heavy amount of randomness. For instance, at each training iteration, one has to sample a time step and corrupt a random subset of sequence tokens for denoising. To control the introduced variance, we adopt a simple yet effective conditioning strategy that uses multiple samples to perform training. The key idea is conceptually simple: we start with sampling two *i.i.d.* time steps $s, t \sim \operatorname{Uniform}(T)$ (without the loss of generality, we assume $s < t$). After that, we draw $\mathbf{x}_t \sim q(\mathbf{x}_t | \mathbf{x}_0)$ as usual, but condition the sample at step $s$ by drawing from $q(\mathbf{x}_{s} | \mathbf{x}_0) = \mathbb{E}_{q(\mathbf{x}_t|\mathbf{x}_0)}\left[q(\mathbf{x}_s|\mathbf{x}_t,\mathbf{x}_0)\right] \approx q(\mathbf{x}_s|\mathbf{x}_t,\mathbf{x}_0)$. The losses (Equation 6) at step $s$ and $t$ are then estimated individually and averaged to obtain the final training objective. In case $s = t$, we simply drop the conditioning and sample $\mathbf{x}_s \sim (\mathbf{x}_s | \mathbf{x}_0)$ instead.
 
 This method utilizes multiple samples to estimate the loss objective while remaining unbiased. To see this, note that
 
@@ -906,7 +906,7 @@ This conditioned training brings several benefits. On the one hand, it introduce
 
 Table 8 presents the comparison between text diffusion models under different number of candidate samples. We notice that DiffuSeq benefits slightly more from large sample sets (e.g., when the sample size $m$ increases from 1 to 10) than RDMs. We attribute this to the possibility that adding Gaussian noise to token embeddings in DiffuSeq might lead to more diverse samples. This helps make better use of the MBR decoding, indicating that there might be room to improve RDMs to leverage multiple decodes. Nevertheless, RDMs still achieve better performance than DiffuSeq across both cases of single and multiple samples. Note that due to the limited computation resources, our reproduction of DiffuSeq (Gong et al., 2022) adopts a smaller Transformer model with around $36$M parameters (the same as our setting) and runs with a smaller batch size of 256, thus resulting in slightly worse results than those reported.
 
-**Tabla 8.** Comparisons among different text generators on `QG` and `QQP` tasks. Numbers are taken from Gong et al. (2022). ^†^ denotes results due to our implementation. $m$ denotes the number of samples used for MBR decoding. RDM variants are run with 10 iterations.
+**Tabla 8.** Comparisons among different text generators on `QG` and `QQP` tasks. Numbers are taken from Gong et al. (2022). $^{\text{†}}$ denotes results due to our implementation. $m$ denotes the number of samples used for MBR decoding. RDM variants are run with 10 iterations.
 
 | Task | Model | BLEU $\uparrow$ | ROUGE-L $\uparrow$ | BERTScore $\uparrow$ | Dist-$1 \uparrow$ |
 |:---|:---|:--:|:--:|:--:|:--:|
@@ -916,24 +916,24 @@ Table 8 presents the comparison between text diffusion models under different n
 |  | GPVAE-T5 | 0.1251 | 0.3390 | 0.6308 | 0.9381 |
 |  | NAR-LevT | 0.0930 | 0.2893 | 0.5491 | 0.8914 |
 |  | DiffuSeq | 0.1731 | **0.3665** | 0.6123 | 0.9056 |
-|  | DiffuSeq^†^ ($m\!=\!1$) | 0.1405 | 0.3343 | 0.5783 | 0.9109 |
-|  | RDM-absorbing^†^ ($m\!=\!1$) | 0.1699 | 0.3517 | 0.6286 | 0.9098 |
-|  | RDM-multinomial^†^ ($m\!=\!1$) | 0.1768 | 0.3559 | 0.6305 | 0.9081 |
-|  | DiffuSeq^†^ ($m\!=\!10$) | 0.1569 | 0.3561 | 0.5945 | 0.9062 |
-|  | RDM-absorbing^†^ ($m\!=\!10$) | 0.1791 | 0.3565 | **0.6393** | 0.9202 |
-|  | RDM-multinomial^†^ ($m\!=\!10$) | **0.1802** | 0.3550 | 0.6310 | 0.9082 |
+|  | DiffuSeq$^{\text{†}}$ ($m\!=\!1$) | 0.1405 | 0.3343 | 0.5783 | 0.9109 |
+|  | RDM-absorbing$^{\text{†}}$ ($m\!=\!1$) | 0.1699 | 0.3517 | 0.6286 | 0.9098 |
+|  | RDM-multinomial$^{\text{†}}$ ($m\!=\!1$) | 0.1768 | 0.3559 | 0.6305 | 0.9081 |
+|  | DiffuSeq$^{\text{†}}$ ($m\!=\!10$) | 0.1569 | 0.3561 | 0.5945 | 0.9062 |
+|  | RDM-absorbing$^{\text{†}}$ ($m\!=\!10$) | 0.1791 | 0.3565 | **0.6393** | 0.9202 |
+|  | RDM-multinomial$^{\text{†}}$ ($m\!=\!10$) | **0.1802** | 0.3550 | 0.6310 | 0.9082 |
 | `QQP` | Transformer-base | **0.2722** | 0.5748 | 0.8381 | 0.9748 |
 |  | GPT2-base FT | 0.1980 | 0.5212 | 0.8246 | 0.9798 |
 |  | GPT2-large FT | 0.2059 | 0.5415 | 0.8363 | 0.9819 |
 |  | GPVAE-T5 | 0.2409 | 0.5886 | 0.8466 | 0.9688 |
 |  | NAR-LevT | 0.2268 | 0.5795 | 0.8344 | 0.9790 |
 |  | DiffuSeq | 0.2413 | 0.5880 | 0.8365 | 0.9807 |
-|  | DiffuSeq^†^ ($m\!=\!1$) | 0.1845 | 0.5284 | 0.7936 | 0.9739 |
-|  | RDM-absorbing^†^ ($m\!=\!1$) | 0.2336 | 0.5789 | 0.8374 | 0.9805 |
-|  | RDM-multinomial^†^ ($m\!=\!1$) | 0.2291 | 0.5725 | 0.8366 | 0.9802 |
-|  | DiffuSeq^†^ ($m\!=\!10$) | 0.2371 | 0.5835 | 0.8327 | 0.9818 |
-|  | RDM-absorbing^†^ ($m\!=\!10$) | 0.2510 | **0.5945** | **0.8472** | **0.9849** |
-|  | RDM-multinomial^†^ ($m\!=\!10$) | 0.2498 | 0.5886 | 0.8466 | 0.9817 |
+|  | DiffuSeq$^{\text{†}}$ ($m\!=\!1$) | 0.1845 | 0.5284 | 0.7936 | 0.9739 |
+|  | RDM-absorbing$^{\text{†}}$ ($m\!=\!1$) | 0.2336 | 0.5789 | 0.8374 | 0.9805 |
+|  | RDM-multinomial$^{\text{†}}$ ($m\!=\!1$) | 0.2291 | 0.5725 | 0.8366 | 0.9802 |
+|  | DiffuSeq$^{\text{†}}$ ($m\!=\!10$) | 0.2371 | 0.5835 | 0.8327 | 0.9818 |
+|  | RDM-absorbing$^{\text{†}}$ ($m\!=\!10$) | 0.2510 | **0.5945** | **0.8472** | **0.9849** |
+|  | RDM-multinomial$^{\text{†}}$ ($m\!=\!10$) | 0.2498 | 0.5886 | 0.8466 | 0.9817 |
 
 ## H.2 Additional Experiments for Runtime Comparison
 
@@ -987,7 +987,7 @@ This section presents additional plots (Figure 3) that visualize the effect of 
 
 ## H.5 Extended Qualitative Analysis
 
-**Tabla 12.** A snapshot of all iterations for qualitative samples of test paraphrases generated from different diffusion models on `QQP` dataset. ^‡^ texts are truncated to fit into the table. Words are in lower case. \<M\> stands for mask states, and \## denotes the sub-word tokenization artifacts.
+**Tabla 12.** A snapshot of all iterations for qualitative samples of test paraphrases generated from different diffusion models on `QQP` dataset. $^{\text{‡}}$ texts are truncated to fit into the table. Words are in lower case. \<M\> stands for mask states, and \## denotes the sub-word tokenization artifacts.
 
 | **Source:** i have only 2 months for my ca cpt exams how do i prepare? |  |  |
 |:---|:--:|:---|
@@ -1017,28 +1017,28 @@ This section presents additional plots (Figure 3) that visualize the effect of 
 |  | 3 | $\circ$ how can i chu for ca fashionable ##t exam in clerks months ? |
 |  | 4 | $\circ$ how can i prepare for ca cp ##t exam in 2 months ? |
 |  | 5 | $\circ$ how can i prepare for ca cp ##t exam in 2 months ? |
-| DiffuSeq | 0 | $\circ$ defective thereby evaluation michaels fragments primal electrically aground hostilities^‡^ |
-|  | 10 | $\circ$ simulcast candidacy ##bner \[unused106\] ##wide subgenus dangerously sincerity resolving migrated menon ##lase ^‡^ |
-|  | 100 | $\circ$ westphalia ##tracted universite ##erly reissued neglect showcased \[unused574\] slade^‡^ |
-|  | 250 | $\circ$ souza electronically compliant gerard priority townships ##neo hidalgo \[unused574\] ^‡^ |
-|  | 500 | $\circ$ spikes peptide ##ales borneo makeshift moi rebelled neglect textual 1899 erasmus publishes ^‡^ |
-|  | 750 | $\circ$ i reduces griffin ##ales bukit makeshift moi ##sław mcbride how ministries ^‡^ |
-|  | 1000 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca wastewater norton , how ministries can^‡^ |
-|  | 1001 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
-|  | 1002 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
-|  | 1003 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
-|  | 1004 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
-|  | 1005 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
-|  | 1006 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
-|  | 1007 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
-|  | 1008 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
-|  | 1009 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can ^‡^ |
+| DiffuSeq | 0 | $\circ$ defective thereby evaluation michaels fragments primal electrically aground hostilities$^{\text{‡}}$ |
+|  | 10 | $\circ$ simulcast candidacy ##bner \[unused106\] ##wide subgenus dangerously sincerity resolving migrated menon ##lase $^{\text{‡}}$ |
+|  | 100 | $\circ$ westphalia ##tracted universite ##erly reissued neglect showcased \[unused574\] slade$^{\text{‡}}$ |
+|  | 250 | $\circ$ souza electronically compliant gerard priority townships ##neo hidalgo \[unused574\] $^{\text{‡}}$ |
+|  | 500 | $\circ$ spikes peptide ##ales borneo makeshift moi rebelled neglect textual 1899 erasmus publishes $^{\text{‡}}$ |
+|  | 750 | $\circ$ i reduces griffin ##ales bukit makeshift moi ##sław mcbride how ministries $^{\text{‡}}$ |
+|  | 1000 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca wastewater norton , how ministries can$^{\text{‡}}$ |
+|  | 1001 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
+|  | 1002 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
+|  | 1003 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
+|  | 1004 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
+|  | 1005 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
+|  | 1006 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
+|  | 1007 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
+|  | 1008 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
+|  | 1009 | $\circ$ i \[unused582\] to gazing monterrey makeshift ca iata norton , how ministries can $^{\text{‡}}$ |
 |  | 1250 | $\circ$ i want to prepare ##cchi my ca glove henan rouen how synthesized can \[unused201\] ##yya exam ? |
 |  | 1500 | $\circ$ i want to prepare for my ca cp exam , how transvaal can warmed ##yya exam ? |
 |  | 1750 | $\circ$ i want to prepare for my ca cp exam , how yun can get 2 exam ? |
 |  | 2000 | $\circ$ i want to prepare for my ca cp exam , how might can get 2 exam ? |
 
-**Tabla 13.** A snapshot of all iterations for qualitative samples of test paraphrases generated from different diffusion models on `QQP` dataset. ^‡^ texts are truncated to fit into the table. Words are in lower case. \<M\> stands for mask states, and \## denotes the sub-word tokenization artifacts.
+**Tabla 13.** A snapshot of all iterations for qualitative samples of test paraphrases generated from different diffusion models on `QQP` dataset. $^{\text{‡}}$ texts are truncated to fit into the table. Words are in lower case. \<M\> stands for mask states, and \## denotes the sub-word tokenization artifacts.
 
 | **Source:** how can one increase concentration? |  |  |
 |:---|:--:|:---|
@@ -1068,12 +1068,12 @@ This section presents additional plots (Figure 3) that visualize the effect of 
 |  | 3 | $\circ$ how trait i increase my concentration ? |
 |  | 4 | $\circ$ how trait i increase my concentration ? |
 |  | 5 | $\circ$ how do i increase my concentration ? |
-| DiffuSeq | 0 | $\circ$ skeptical coli ##zam gael erika calves wharf \[unused791\] ##pta vhf ##kley adoptive ^‡^ |
-|  | 10 | $\circ$ encompassing hesse informally campos cosmopolitan postmaster stabilization realised ^‡^ |
-|  | 100 | $\circ$ thump haitian i ##anov xiv ? ##\] norris illuminated ##had kilometers disagreed \[unused730\]^‡^ |
-|  | 250 | $\circ$ fatal correlated trenton i ##anov exhibits ##\] scandinavia 1934 plaza leveled 910 ^‡^ |
-|  | 500 | $\circ$ cessna i perez newark ? venezuelan regeneration 283 zhejiang ##hectares \[PAD\] ^‡^ |
-|  | 750 | $\circ$ johanna cessna i perez shriek ? \[PAD\] \[PAD\] \[PAD\] \[PAD\] rahman \[PAD\] \[PAD\] \[PAD\] \[PAD\] postmaster^‡^ |
+| DiffuSeq | 0 | $\circ$ skeptical coli ##zam gael erika calves wharf \[unused791\] ##pta vhf ##kley adoptive $^{\text{‡}}$ |
+|  | 10 | $\circ$ encompassing hesse informally campos cosmopolitan postmaster stabilization realised $^{\text{‡}}$ |
+|  | 100 | $\circ$ thump haitian i ##anov xiv ? ##\] norris illuminated ##had kilometers disagreed \[unused730\]$^{\text{‡}}$ |
+|  | 250 | $\circ$ fatal correlated trenton i ##anov exhibits ##\] scandinavia 1934 plaza leveled 910 $^{\text{‡}}$ |
+|  | 500 | $\circ$ cessna i perez newark ? venezuelan regeneration 283 zhejiang ##hectares \[PAD\] $^{\text{‡}}$ |
+|  | 750 | $\circ$ johanna cessna i perez shriek ? \[PAD\] \[PAD\] \[PAD\] \[PAD\] rahman \[PAD\] \[PAD\] \[PAD\] \[PAD\] postmaster$^{\text{‡}}$ |
 |  | 1000 | $\circ$ johanna 730 i improve terminals ? |
 |  | 1001 | $\circ$ johanna 730 i improve terminals ? |
 |  | 1002 | $\circ$ johanna 730 i improve terminals ? |
@@ -1140,13 +1140,13 @@ This section presents additional plots (Figure 3) that visualize the effect of 
 |  | 9 | $\circ$ and that air## port alone has got an area out of 100 square kilometers . |
 |  | 10 | $\circ$ and that air## port alone has got an area out of 100 square kilometers . |
 
-This section provides a more comprehensive qualitative analysis of different diffusion models, including several generated samples as in Tables 12, 13 and 14.
+This section provides a more comprehensive qualitative analysis of different diffusion models, including several generated samples as in Tables 12 to 14.
 
 #### Multinomial Diffusion Does Not Decode Iteratively.
 
-As presented in Tables 12, 13 and 14, multinomial diffusion finishes the generation of most sentences in the first iteration and remains unchanged afterward, despite multiple iteration steps being allocated.
+As presented in Tables 12 to 14, multinomial diffusion finishes the generation of most sentences in the first iteration and remains unchanged afterward, despite multiple iteration steps being allocated.
 
-This unexpected behavior is due to the formulation of its original backward process, which is of the form as Eq. (14) (copied here for convenience),
+This unexpected behavior is due to the formulation of its original backward process, which is of the form as Equation 14 (copied here for convenience),
 
 $$\begin{align*}
     &p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t}) \\
@@ -1162,15 +1162,15 @@ $$\begin{align*}
 
 That is, what multinomial diffusion does after the initial steps is merely copying previous states, and hence the sequence mostly remains unchanged. The only chance for the multinomial diffusion processes to decode is at the initial stage; after that, the model would get stuck in the current state and cannot escape. This explains why multinomial diffusion does not behave like typical iterative processes.
 
-Our *reparameterization* does not suffer from these issues. Thanks to Eq. (2), the developed reparameterized formulation alleviates the need to normalize all terms together; instead, it divides different terms into two cases, which are then normalized separately. This avoids the possibility that different terms are affected by their relative scales. The resulting behavior is much more expected and leads to better generation quality.
+Our *reparameterization* does not suffer from these issues. Thanks to Equation 2, the developed reparameterized formulation alleviates the need to normalize all terms together; instead, it divides different terms into two cases, which are then normalized separately. This avoids the possibility that different terms are affected by their relative scales. The resulting behavior is much more expected and leads to better generation quality.
 
 #### The Slow Convergence of Continuous Diffusion.
 
-In contrast to discrete diffusion models that can perform generation in 10 steps or fewer, continuous diffusion usually requires thousands of steps to decode a decent sample. We hypothesize that this is due to two reasons: (1) the noisy and slow Gaussian diffusion over token embeddings by design; (2) furthermore, many diffusing steps are required to emit a significant change over token states due to the rounding operation. We provide empirical evidence for our hypothesis by zooming in to inspect the generation process. As can be seen in Tables 12 and 13, many consecutive steps in continuous diffusion (1000‘ 1009 iteration) do not modify the decode at all, even when it is not converged yet, leading to a potential waste of computation.
+In contrast to discrete diffusion models that can perform generation in 10 steps or fewer, continuous diffusion usually requires thousands of steps to decode a decent sample. We hypothesize that this is due to two reasons: (1) the noisy and slow Gaussian diffusion over token embeddings by design; (2) furthermore, many diffusing steps are required to emit a significant change over token states due to the rounding operation. We provide empirical evidence for our hypothesis by zooming in to inspect the generation process. As can be seen in Tables 12 and 13, many consecutive steps in continuous diffusion (1000‘ 1009 iteration) do not modify the decode at all, even when it is not converged yet, leading to a potential waste of computation.
 
 #### Vanilla Absorbing Diffusion Cannot Fix Previous Errors.
 
-While vanilla absorbing diffusion performs decoding more steadily, it also suffers from some issues. As shown in Tables 12, 13 and 14, since all tokens are predicted independently conditional on the source input, there is some chance for the model to decode multiple identical tokens simultaneously. However, in vanilla absorbing diffusion, such decoding errors cannot be fixed. To see this, note that its backward transition formulation can be written as Eq. (10), which is copied here for convenience,
+While vanilla absorbing diffusion performs decoding more steadily, it also suffers from some issues. As shown in Tables 12 to 14, since all tokens are predicted independently conditional on the source input, there is some chance for the model to decode multiple identical tokens simultaneously. However, in vanilla absorbing diffusion, such decoding errors cannot be fixed. To see this, note that its backward transition formulation can be written as Equation 10, which is copied here for convenience,
 
 $$\begin{align*}
     p_{\mathbf{\theta}}(\mathbf{x}_{t-1} | \mathbf{x}_{t}) = \begin{cases}
@@ -1190,7 +1190,7 @@ $$\begin{align*}
     \end{cases}
 \end{align*}$$
 
-Here $b_t$ is a binary variable indicating whether $\mathbf{x}_t$ is denoised or not, and $v^{(1)}_{t-1}$ can be either 1 or 0, depending on the strategy (Section 4.3). Therefore, in RDMs, we can allow decoded tokens to be rolled back to noisy states by setting $v^{(1)}_{t-1} = 0$ (e.g., these repetitive tokens might receive lower model scores than the others, which can be recognized as low-confidence outputs in Eq. (8)). An example can be found in Table 12, where the decoded repetitive tokens `months months` at $3$-th iteration are then re-masked at the next iteration.
+Here $b_t$ is a binary variable indicating whether $\mathbf{x}_t$ is denoised or not, and $v^{(1)}_{t-1}$ can be either 1 or 0, depending on the strategy (§4.3). Therefore, in RDMs, we can allow decoded tokens to be rolled back to noisy states by setting $v^{(1)}_{t-1} = 0$ (e.g., these repetitive tokens might receive lower model scores than the others, which can be recognized as low-confidence outputs in Equation 8). An example can be found in Table 12, where the decoded repetitive tokens `months months` at $3$-th iteration are then re-masked at the next iteration.
 
 # References
 

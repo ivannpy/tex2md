@@ -8,7 +8,7 @@ marginnote:
   - bookmd5: 8d3d0ea335a109aec55a2cd939de369a6e19c304439fd6ef863ae8106e6dfcdf
     path: "PCIC/Tesis/ar-diff/Scaling Diffusion Language Models via Adaptation From Autoregressive Models.pdf"
 source: "arXiv LaTeX, tex2md 0.1"
-converted: 2026-11-22
+converted: 2026-11-29
 ---
 
 # Scaling Diffusion Language Models via Adaptation from Autoregressive Models
@@ -258,7 +258,7 @@ in
 | **Settings**    | MAWPS |   SATMath    | TriviaQA |
 |:----------------|:-----:|:------------:|:--------:|
 | LLaMA2          | 63.5  |     24.5     |   45.4   |
-| DiffuLLaMA-ZS   |  9.7  | $<$<!-- -->1 |   18.5   |
+| DiffuLLaMA-ZS   |  9.7  | $<$1 |   18.5   |
 | DiffuLLaMA-FS   | 31.3  |     23.6     |   20.9   |
 | DiffuLLaMA-SC   | 33.1  |     27.7     |   26.0   |
 | DiffuLLaMA-@$k$ | 40.8  |     57.7     |   34.1   |

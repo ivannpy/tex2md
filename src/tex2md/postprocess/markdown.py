@@ -18,6 +18,56 @@ MATH_MACRO_RENAMES = (
 )
 
 
+_SECTION_HEADING = re.compile(r"(?m)^#{1,6}[ \t]+(?:\d|[IVX]+[. ]|Introduction\b)")
+_OTHER_HEADING = re.compile(r"(?mi)^#{1,6}[ \t]+(?!abstract\b)\S")
+_ABSTRACT_HEADING = re.compile(r"(?m)^## Abstract[ \t]*$")
+# the label of an abstract the paper typeset itself: a heading, a paragraph that only holds the word, or the word
+# run in before the text ("**Abstract.** We study", "Abstract—We study")
+_ABSTRACT_LABEL = re.compile(
+    r"(?m)(?:\A|(?<=\n\n))(?:"
+    r"#{1,6}[ \t]+(?:Abstract|ABSTRACT)[.:]?[ \t]*$"
+    r"|(?P<mark>\*{1,3}|_{1,3})(?:Abstract|ABSTRACT)[.:]?(?P=mark)[.:]?(?:[ \t]*$|[ \t]*[—–-]?[ \t]*(?=\S))"
+    r"|(?:Abstract|ABSTRACT)[.:]?[ \t]*$"
+    r"|(?:Abstract|ABSTRACT)[ \t]*[—–][ \t]*(?=\S))")
+
+
+def front_matter_end(body):
+    """Where the text before the first section ends (title block, abstract, teaser figure)."""
+    m = _SECTION_HEADING.search(body) or _OTHER_HEADING.search(body)
+    return min(m.start() if m else 6000, 20000)
+
+
+def single_abstract(body):
+    """One ``## Abstract`` heading over the abstract the paper prints, and no other label for it.
+
+    A template that typesets the abstract itself (its own environment, ``\\textbf{Abstract:}`` as the first
+    line, ``\\section*{Abstract}``) reaches here as a bold label or a level-1 heading. Without a
+    ``## Abstract`` the caller adds the abstract of the arXiv metadata, and the paper then has two. The label
+    becomes the heading; a heading left with no text under it goes."""
+    end = front_matter_end(body)
+    front, rest = body[:end], body[end:]
+    front = _ABSTRACT_LABEL.sub(lambda m: "## Abstract\n\n", front)
+    front = re.sub(r"(?m)^(## Abstract[ \t]*\n\s*)+(?=## Abstract[ \t]*$)", "", front)
+    # a heading with nothing under it (the next heading follows, here or right after the front matter): the text
+    # was typeset by a macro pandoc could not follow
+    before_heading = r"#{1,6}[ \t]" + (r"|\Z" if rest.startswith("#") else "")
+    front = re.sub(r"(?m)^## Abstract[ \t]*\n\s*(?=" + before_heading + ")", "", front)
+    return re.sub(r"\n{3,}", "\n\n", front) + rest
+
+
+def has_abstract(body):
+    """True when the body carries its abstract under ``## Abstract`` (see ``single_abstract``)."""
+    return bool(_ABSTRACT_HEADING.search(body[:max(front_matter_end(body), 3000)]))
+
+
+def drop_math_separators(body):
+    """``$\\sim$<!-- -->60K`` -> ``$\\sim$60K``. pandoc writes an empty HTML comment after a formula that a digit
+    follows, because its own reader would not take that ``$`` for a closing one; the viewers the library is
+    read with do, and the comment only gets in the way of the search. (A comment on a line of its own keeps
+    two lists apart and stays.)"""
+    return re.sub(r"(?<=\$)<!-- -->", "", body)
+
+
 def cap_heading_levels(body):
     """Markdown stops at ######; deeper pandoc headings (\\subparagraph below \\paragraph) become bold lines."""
     return re.sub(r"(?m)^#{7,}[ \t]+(.+?)[ \t]*#*$", lambda m: "**" + m.group(1) + "**\n", body)

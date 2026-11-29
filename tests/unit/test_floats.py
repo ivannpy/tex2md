@@ -409,3 +409,24 @@ def test_teaser_drawn_by_a_redefined_maketitle():
            "\\begin{document}\\maketitle\nText")
     out = teaser_in_maketitle(tex)
     assert "\\maketitle\n\\begin{figure}\n\\caption{Teaser \\label{fig:t}}\n\\end{figure}\n\nText" in out
+
+
+def test_the_caption_of_an_outer_figure_keeps_a_float_when_its_inner_figures_are_unnested():
+    # zhang2025tcsm: a figure* with three panels, two in a figure of their own and the third with the caption of
+    # the outer one: that caption (Figure 4) was left loose and pandoc dropped it
+    src = (r"\begin{figure*}[t] \centering "
+           r"\begin{figure}[H]\includegraphics{a}\caption{First}\end{figure} \hfill "
+           r"\begin{figure}[H]\includegraphics{b}\caption{Second}\end{figure} \hfill "
+           r"\centering \includegraphics{c} \caption{Third}\label{fig:c} \end{figure*} After")
+    out = unnest_floats(src)
+    assert out.count(r"\begin{figure") == 3 == out.count(r"\end{figure")
+    third = out[out.index(r"\includegraphics{c}") - 60:]
+    assert re.search(r"\\begin\{figure\*?\}[^\\]*\\hfill\s*\\centering \\includegraphics\{c\} \\caption\{Third\}"
+                     r"\\label\{fig:c\} \\end\{figure\*?\} After", third)
+    # nothing to wrap when the outer float only lays out the inner ones
+    plain = unnest_floats(r"\begin{figure}\centering\begin{figure}A\caption{a}\end{figure}\hfill\end{figure}")
+    assert plain == r"\centering\begin{figure}A\caption{a}\end{figure}\hfill"
+    # maddison2014astar: the caption in the other panel is the one of an algorithm, not the outer figure's
+    alg = (r"\begin{figure}\begin{algorithm}[H]\caption{Search}\STATE x\end{algorithm}\hfill"
+           r"\begin{figure}[H]B\caption{b}\end{figure}\end{figure}")
+    assert unnest_floats(alg) == r"\begin{algorithm}[H]\caption{Search}\STATE x\end{algorithm}\hfill\begin{figure}[H]B\caption{b}\end{figure}"

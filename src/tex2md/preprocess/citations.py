@@ -45,7 +45,33 @@ def parse_bbl(t):
             else:
                 short = o
         out.append({"key": key, "short": short, "year": year, "num": n + 1, "body": body.strip()})
-    return out
+    return _letter_suffixes(out)
+
+
+_NUMBERED_YEAR = re.compile(r"(.*\d)\{(\d+)\}")     # "2021{2}": what is left of 2021{\natexlab{2}}
+
+
+def _letter_suffixes(bib):
+    r"""Works of the same authors and year are told apart with a letter: "2021a", "2021b". A ``.bst`` that
+    writes the count instead (``2021{\natexlab{2}}`` for the second one, nothing for the first) would give
+    "Austin et al. (20212)": put the letters back, in the order of the bibliography, and take the count out
+    of the year printed in the entry itself."""
+    for n, b in enumerate(bib):
+        m = _NUMBERED_YEAR.fullmatch(b["year"] or "")
+        if not m:
+            continue
+        base, count = m.group(1), int(m.group(2))
+        if not 2 <= count <= 26:
+            continue
+        b["year"] = base + chr(ord("a") + count - 1)
+        b["body"] = re.sub(r"\{?\\natexlab\{" + m.group(2) + r"\}\}?", "", b["body"])
+        if count == 2:
+            # the work that opened the run carries no mark at all: it is the "a"
+            for first in reversed(bib[:n]):
+                if first["short"] == b["short"] and first["year"] == base:
+                    first["year"] = base + "a"
+                    break
+    return bib
 
 
 def _skip_ws_and_comments(t, i):

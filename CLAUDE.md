@@ -6,7 +6,8 @@ Conversor de artículos científicos a Markdown: fuente LaTeX de arXiv (`arxiv`)
 
 - `make check` (ruff, mypy y pruebas rápidas) y `make regress` (reconvierte los artículos golden desde el caché y compara byte a byte). Los dos deben pasar antes de un commit.
 - Ejecutar con `uv run` (o `make`). Desde la raíz del repositorio `import tex2md` falla porque el envoltorio `tex2md.py` tapa al paquete: usar pytest o ejecutar Python desde otra carpeta.
-- No hay comando global instalado: `tex2md.py`, `papers.py` y `doc2md.py` son envoltorios del mismo CLI (`src/tex2md/cli.py`), con subcomandos `arxiv|jats|pdf|frontmatter|add-mn|check|index|audit|fixmath|fixmarker|doctor`. `doctor` comprueba pandoc, TeX y uv.
+- No hay comando global instalado: `tex2md.py`, `papers.py` y `doc2md.py` son envoltorios del mismo CLI (`src/tex2md/cli.py`), con subcomandos `arxiv|jats|pdf|frontmatter|add-mn|check|index|audit|verify|fixmath|fixmarker|doctor`. `doctor` comprueba pandoc, TeX y uv.
+- `verify <md> [pdf]` compara un `.md` con la capa de texto de su PDF y `fixmarker --pdf` la usa para reparar: los dos leen el PDF con pypdfium2 en el entorno de marker (`marker/.venv`). En un worktree esa carpeta no tiene entorno: exportar `TEX2MD_MARKER=<repo principal>/marker`.
 
 ## Arquitectura
 
@@ -22,6 +23,8 @@ Estructura de `src/tex2md/` y cómo añadir una regla de preprocesado: sección 
 
 El informe JSON de `arxiv` trae una lista de diagnósticos tipados (`diagnostics.py`) y `audit` los muestra por nivel: `error` (`unbalanced-math`, `unresolved-reference`, `dropped-environment`), `warning` (`unknown-math-macro`, citas sin resolver, HTML residual, definiciones omitidas, `lost-text`) e `info`. Cuando pandoc no puede leer un entorno, `pandoc_recovery.py` lo quita, reintenta y deja una nota visible. Un diagnóstico nuevo se añade ahí y a la tabla de `README.md` («Informe y diagnósticos»).
 
-**Trabajo abierto:** `HALLAZGOS_2026-11-18.md` (fallas encontradas al reconvertir 158 artículos de la biblioteca, con causa, reproducción y orden sugerido de corrección).
+**Trabajo abierto:** `HALLAZGOS_2026-11-28.md` (revisión de dos `.md` contra su PDF; su §4 dice qué quedó corregido el 2026-11-29 y qué falta: `\autoref`, `\today` en la bibliografía, lo que `fixmarker` no puede reparar) y `HALLAZGOS_2026-11-18.md` (fallas encontradas al reconvertir 158 artículos de la biblioteca, con causa, reproducción y orden sugerido de corrección).
+
+Las citas de los `.md` van en autor-año aunque el PDF las numere (decisión del usuario, `HALLAZGOS_2026-11-28.md` §0): no convertirlas, y `verify` no las cuenta como diferencia.
 
 Fallas conocidas y su estado (macros que pandoc no puede expandir: `\foreach`/`\csname`, `\if…\fi`, `\NewDocumentCommand` con `e_`; falsos positivos de `audit`): `ROADMAP.md` §3. Al corregir una, actualizar `ROADMAP.md` y `CHANGELOG.md`.

@@ -8,7 +8,7 @@ marginnote:
   - bookmd5: d1e35a9be9b32c370d9fea2bedc22433c0b552e7619cfa1733b49e3a4d51721f
     path: "PCIC/Tesis/core/Argmax Flows and Multinomial Diffusion- Learning Categorical Distributions.pdf"
 source: "arXiv LaTeX, tex2md 0.1"
-converted: 2026-11-22
+converted: 2026-11-29
 ---
 
 # Argmax Flows and Multinomial Diffusion: Learning Categorical Distributions
@@ -58,7 +58,7 @@ $$\begin{equation}
     p_{V}({\boldsymbol{v}}) = p_{Z}({\boldsymbol{z}})\cdot \left|\det \frac{\mathrm{d}{\boldsymbol{z}}}{\mathrm{d}{\boldsymbol{v}}} \right|,  \qquad {\boldsymbol{v}}= g({\boldsymbol{z}}),
 \end{equation}$$
 
-where $p_{Z}$ can be any density (usually chosen as a standard Gaussian). Thus, normalizing flows provide a powerful framework to learn *exact* density functions. However, Eq. (1) is restricted to continuous densities.
+where $p_{Z}$ can be any density (usually chosen as a standard Gaussian). Thus, normalizing flows provide a powerful framework to learn *exact* density functions. However, Equation (1) is restricted to continuous densities.
 
 To learn densities on ordinal discrete data (such as natural images), typically dequantization noise is added (Uria et al., 2013; Theis et al., 2016; Ho et al., 2019). Nielsen et al. (2020) reinterpreted dequantization as a surjective flow layer ${\boldsymbol{v}}\mapsto {\boldsymbol{x}}$ that is deterministic in one direction (${\boldsymbol{x}}= \mathsf{round}({\boldsymbol{v}})$) and stochastic in the other (${\boldsymbol{v}}= {\boldsymbol{x}}+ {\boldsymbol{u}}$ where ${\boldsymbol{u}}\sim q({\boldsymbol{u}}|{\boldsymbol{x}})$). Using this interpretation, dequantization can be seen as a probabilistic right-inverse for the rounding operation in the latent variable model given by:
 

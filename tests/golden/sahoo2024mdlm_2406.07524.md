@@ -8,7 +8,7 @@ marginnote:
   - bookmd5: bf21a535f9d17d14caa0af5c425eb4bb46f4f4b75dc94878ecde81eb4ba02def
     path: "PCIC/Tesis/core/Simple and Effective Masked Diffusion Language Models.pdf"
 source: "arXiv LaTeX, tex2md 0.1"
-converted: 2026-11-22
+converted: 2026-11-29
 ---
 
 # Simple and Effective Masked Diffusion Language Models
@@ -239,14 +239,14 @@ For representation learning, we pre-train models on the C4 dataset (Raffel et al
 |:---|:---|:--:|:--:|
 | *Autoregressive* | Transformer-X Base (Dai et al., 2019) | 0.46B | 23.5 |
 |  | $\text{OmniNet}_T$ (Tay et al., 2021) | 100M | 21.5 |
-| *Diffusion* | BERT-Mouth (Wang & Cho, 2019)$^\dagger$ | 110M | $\leq$<!-- -->142.89 |
-|  | D3PM (absorb) (Austin et al., 2021) | 70M | $\leq$<!-- -->76.90 |
-|  | Diffusion-LM (Li et al., 2022)$^\dagger$ | 80M | $\leq$<!-- -->118.62 |
-|  | DiffusionBert (He et al., 2022) | 110M | $\leq$<!-- -->63.78 |
+| *Diffusion* | BERT-Mouth (Wang & Cho, 2019)$^\dagger$ | 110M | $\leq$142.89 |
+|  | D3PM (absorb) (Austin et al., 2021) | 70M | $\leq$76.90 |
+|  | Diffusion-LM (Li et al., 2022)$^\dagger$ | 80M | $\leq$118.62 |
+|  | DiffusionBert (He et al., 2022) | 110M | $\leq$63.78 |
 |  | SEDD (Lou et al., 2023) (33B tokens) | 110M | $\leq$ 32.79 |
 | *Autoregressive* *(Retrained)* | Transformer (33B tokens) | 110M | 22.32 |
 |  | Transformer (327B tokens) |  | 20.86 |
-| *Diffusion* *(Ours)* | MDLM (33B tokens) | 110M | $\leq$<!-- -->27.04 |
+| *Diffusion* *(Ours)* | MDLM (33B tokens) | 110M | $\leq$27.04 |
 |  | MDLM (327B tokens) |  | $\leq$**23.00** |
 
 #### Likelihood Evaluation
@@ -260,7 +260,7 @@ On LM1B, MDLM outperforms all previous diffusion methods (Table 1). Compared to 
 |                | PPL ($\downarrow$)  |
 |:---------------|:--------------------|
 | AR$^\dagger$   | 17.54               |
-| SEDD$^\dagger$ | $\leq$<!-- -->24.10 |
+| SEDD$^\dagger$ | $\leq$24.10 |
 | MDLM (Ours)    | $\leq$**23.21**     |
 
 We also explore models’ ability to generalize by taking models trained on OWT and evaluating how well they model unseen datasets. We compare the perplexities of our MDLM with SEDD (Austin et al., 2021) and an AR Transformer language model. Our zero-shot datasets include the validation splits of Penn Tree Bank (PTB; (Marcus et al., 1993)), Wikitext (Merity et al., 2016), LM1B, Lambada (Paperno et al., 2016), AG News (Zhang et al., 2015), and Scientific Papers (Pubmed and Arxiv subsets; (Cohan et al., 2018)). Full experimental details are available in Suppl. D.4.
@@ -296,7 +296,7 @@ We find that BERT fine-tuned with MDLM to be a generative model results in stron
 | SSD-LM      |          35.43          |         2473.9         |
 | MDLM (Ours) |        **27.18**        |        **89.3**        |
 
-To test the SAR decoding algorithm presented in Sec. 4.2, we compare to SSD-LM (Han et al., 2022) a diffusion model that was designed to generate blocks of text autoregressively. We generate 200 sequences of length 2048 tokens on a single `3090` GPU and evaluate generative perplexity under a pre-trained GPT-2 (Radford et al., 2019) model. The SSD-LM sequences are generated using blocks of 25 tokens (as implemented in their pre-trained model) and the MDLM sequences are generated using $L' = 512$. In Table 5, we find that in addition to achieving better generative perplexity, MDLM enables $\sim$<!-- -->25-30x faster SAR decoding relative to SSD-LM.
+To test the SAR decoding algorithm presented in Sec. 4.2, we compare to SSD-LM (Han et al., 2022) a diffusion model that was designed to generate blocks of text autoregressively. We generate 200 sequences of length 2048 tokens on a single `3090` GPU and evaluate generative perplexity under a pre-trained GPT-2 (Radford et al., 2019) model. The SSD-LM sequences are generated using blocks of 25 tokens (as implemented in their pre-trained model) and the MDLM sequences are generated using $L' = 512$. In Table 5, we find that in addition to achieving better generative perplexity, MDLM enables $\sim$25-30x faster SAR decoding relative to SSD-LM.
 
 ## 5.2 Masked Diffusion DNA Models
 
@@ -397,12 +397,12 @@ $$\begin{align}
 Thus, the marginals in (3) correspond to the following forward process:
 
 $$\begin{align}
-\tag{14}
     q({\mathbf z}_t | {\mathbf z}_s)
     & = \text{Cat}({\mathbf z}_t; Q_{t|s}^\top{\mathbf z}_s \nonumber) & \\
     & = \text{Cat}({\mathbf z}_t; [\alpha_{t|s}\mathbf{I}+ (1 - \alpha_{t|s}){\boldsymbol{1}}\boldsymbol{\mathit{\pi}}^\top]^\top{\mathbf z}_s) \nonumber & \\
     & = \text{Cat}({\mathbf z}_t; \alpha_{t|s}{\mathbf z}_s + (1 - \alpha_{t|s})\boldsymbol{\mathit{\pi}}{\boldsymbol{1}}^\top{\mathbf z}_s) & \text{\footnotesize } \because {\boldsymbol{1}}^\top {\mathbf z}_s = 1\nonumber \\
     & = \text{Cat}({\mathbf z}_t; \alpha_{t|s}{\mathbf z}_s + (1 - \alpha_{t|s})\boldsymbol{\mathit{\pi}}).
+\tag{14}
 \end{align}$$
 
 The above equation indicates that during each diffusion step from $s \to t$, a fraction $(1 - \alpha_{t|s})$ of the probability mass is transferred to the prior distribution $\boldsymbol{\mathit{\pi}}{}$.
@@ -420,7 +420,6 @@ $$\begin{align}
 which we simplify to the following:
 
 $$\begin{align}
-\tag{16}
     & q({\mathbf z}_s | {\mathbf z}_t, {\mathbf x}) & \nonumber \\
     & = \text{Cat}\left(
         {\mathbf z}_s; \frac{[\alpha_{t|s}\mathbf{I}+ (1 - \alpha_{t|s}){\boldsymbol{1}}\boldsymbol{\mathit{\pi}}^\top] {\mathbf z}_t \odot [\alpha_{s}\mathbf{I}+ (1 - \alpha_{s}){\boldsymbol{1}}\boldsymbol{\mathit{\pi}}^\top]^\top{\mathbf x}}{
@@ -431,6 +430,7 @@ $$\begin{align}
     & = \text{Cat}\left(
         {\mathbf z}_s; \frac{[\alpha_{t|s}{\mathbf z}_t + (1 - \alpha_{t|s}){\boldsymbol{1}}\boldsymbol{\mathit{\pi}}^\top {\mathbf z}_t]  \odot [\alpha_{s}{\mathbf x}+ (1 - \alpha_{s}) \boldsymbol{\mathit{\pi}}]}{
              \alpha_{t}{\mathbf z}_t^\top {\mathbf x}+ (1 - \alpha_{t}){\mathbf z}_t^\top\boldsymbol{\mathit{\pi}}} \right). & \text{\footnotesize } \because {\boldsymbol{1}}^\top{\mathbf x}= 1
+\tag{16}
 \end{align}$$
 
 ### A.1.3 ${p_\theta}({\mathbf z}_s | {\mathbf z}_t)$
@@ -485,12 +485,12 @@ $$\begin{align}
 Consider the case **${\mathbf z}_t = {\mathbf m}$**. By substituting ${\mathbf z}_t = {\mathbf m}$ and $\boldsymbol{\mathit{\pi}}= {\mathbf m}$ in (16), $q({\mathbf z}_s | {\mathbf z}_t, {\mathbf x})$ simplifies to the following:
 
 $$\begin{align}
-\tag{20}
     q({\mathbf z}_s | {\mathbf z}_t={\mathbf m}, {\mathbf x})
     & = \text{Cat}\left(\frac{(\alpha_{t|s}{\mathbf m}+ (1 - \alpha_{t|s}){\boldsymbol{1}})  \odot (\alpha_{s}{\mathbf x}+ (1 - \alpha_{s}){\mathbf m})}{(1 - \alpha_{t})} \right) \nonumber \\
     & = \text{Cat}\left(\frac{(\alpha_{t|s}(1 - \alpha_{s}){\mathbf m}+ (1 - \alpha_{t|s})(1 - \alpha_{s}){\mathbf m}+ (\alpha_{s}- \alpha_{t}) {\mathbf x})}{(1 - \alpha_{t})} \right) \nonumber \\
     & = \text{Cat}\left( {\mathbf z}_s; \frac{
         (1 - \alpha_{s}){\mathbf m}+ (\alpha_{s}- \alpha_{t}){\mathbf x}}{1 - \alpha_{t}}\right)
+\tag{20}
 \end{align}$$
 
 Note that the above categorical distribution is non-zero for ${\mathbf z}_s \in \{{\mathbf x}, {\mathbf m}\}$ and zero for every other value. The non-zero values are specified as follows:
@@ -522,7 +522,6 @@ For the absorbing state diffusion process with $\boldsymbol{\mathit{\pi}}= {\mat
 Consider the case when ${\mathbf z}_t \neq {\mathbf m}$. (17) simplifies to the following:
 
 $$\begin{align}
-\tag{24}
     {p_\theta}({\mathbf z}_s | {\mathbf z}_t \neq {\mathbf m})
     & = \text{Cat}\left({\mathbf z}_s; \frac{Q_{t|s}{\mathbf z}_t \odot Q_{s}^\top \mathbf {x}_\theta({\mathbf z}_t, t)}{
             {\mathbf z}_t^\top Q_{t}^\top \mathbf {x}_\theta({\mathbf z}_t, t)} \right)  \nonumber \\
@@ -542,7 +541,8 @@ $$\begin{align}
     & = \text{Cat}\left({\mathbf z}_s; 
         \frac{\alpha_{t}{\mathbf z}_t \odot \mathbf {x}_\theta({\mathbf z}_t, t)}{
             \alpha_{t}\langle {\mathbf z}_t, \mathbf {x}_\theta({\mathbf z}_t, t)\rangle } \right) \nonumber \\
-    & = \text{Cat}\left({\mathbf z}_s; {\mathbf z}_t \right)
+    & = \text{Cat}\left({\mathbf z}_s; {\mathbf z}_t \right) 
+\tag{24}
 \end{align}$$
 
 #### Case 2.
@@ -550,7 +550,6 @@ $$\begin{align}
 Consider the case when ${\mathbf z}_t = {\mathbf m}$. (17) simplifies to the following:
 
 $$\begin{align}
-\tag{25}
     {p_\theta}({\mathbf z}_s | {\mathbf z}_t = {\mathbf m})
     & = \text{Cat}\left({\mathbf z}_s; \frac{Q_{t|s}{\mathbf m}\odot Q_{s}^\top \mathbf {x}_\theta({\mathbf z}_t, t)}{
             {\mathbf m}^\top Q_{t}^\top \mathbf {x}_\theta({\mathbf z}_t, t)} \right) \nonumber \\
@@ -566,6 +565,7 @@ $$\begin{align}
         \frac{[\alpha_{t|s}{\mathbf m}+ (1 - \alpha_{t|s}){\boldsymbol{1}}] \odot [\alpha_{s}\mathbf {x}_\theta({\mathbf z}_t, t)+ (1 - \alpha_{s}) {\mathbf m}] }{\alpha_{t}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{t})} \right) \nonumber \\
     & = \text{Cat}\left({\mathbf z}_s; 
         \frac{\alpha_{t}{\mathbf m}\odot \mathbf {x}_\theta({\mathbf z}_t, t)+ (\alpha_{s}- \alpha_{t})\mathbf {x}_\theta({\mathbf z}_t, t)+ (1 - \alpha_{s}) {\mathbf m}}{\alpha_{t}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{t})} \right)
+\tag{25}
 \end{align}$$
 
 Note that the above categorical distribution, we can obtain the values for ${p_\theta}({\mathbf z}_s = {\mathbf x}| {\mathbf z}_t = {\mathbf m})$ and ${p_\theta}({\mathbf z}_s = {\mathbf m}| {\mathbf z}_t = {\mathbf m})$ which are as follows:
@@ -600,10 +600,10 @@ For a given $T$, Let ${\mathcal{L}_{T}}= \mathbb{E}_{t \in \{\frac{1}{T}, \frac{
 consider the case ${\mathbf z}_t = {\mathbf x}$. Let’s simplify $\text{D}_{\text{KL}}(q({\mathbf z}_s | {\mathbf z}_t={\mathbf x}, {\mathbf x}) \| {p_\theta}({\mathbf z}_s | {\mathbf z}_t={\mathbf x}))$.
 
 $$\begin{align}
-\tag{29}
     & \text{D}_{\text{KL}}(q({\mathbf z}_s | {\mathbf z}_t = {\mathbf x}, {\mathbf x}) \| {p_\theta}({\mathbf z}_s | {\mathbf z}_t = {\mathbf x})) & \nonumber \\
     & = \text{D}_{\text{KL}}({\mathbf z}_t \| {\mathbf z}_t) & \text{\footnotesize From (23) and (24)} & \nonumber \\
     & = 0
+\tag{29}
 \end{align}$$
 
 #### Case 2:
@@ -611,7 +611,6 @@ $$\begin{align}
 Consider the case ${\mathbf z}_t = {\mathbf m}$. Let’s simplify $\text{D}_{\text{KL}}(q({\mathbf z}_s | {\mathbf z}_t={\mathbf m}, {\mathbf x}) \| {p_\theta}({\mathbf z}_s | {\mathbf z}_t={\mathbf m}))$.
 
 $$\begin{align}
-\tag{30}
     & \text{D}_{\text{KL}}(q({\mathbf z}_s | {\mathbf z}_t={\mathbf m}, {\mathbf x}) \| {p_\theta}({\mathbf z}_s | {\mathbf z}_t={\mathbf m})) \nonumber \\
     & = \sum_{{\mathbf z}_s}q({\mathbf z}_s | {\mathbf z}_t={\mathbf m}, {\mathbf x}) \log
          \frac{q({\mathbf z}_s | {\mathbf z}_t={\mathbf m}, {\mathbf x})}{{p_\theta}({\mathbf z}_s | {\mathbf z}_t={\mathbf m})} \nonumber \\
@@ -623,6 +622,7 @@ $$\begin{align}
     & \hspace{1em} + \underbrace{q({\mathbf z}_s = {\mathbf m}| {\mathbf z}_t={\mathbf m}, {\mathbf x})\log \frac{q({\mathbf z}_s = {\mathbf m}| {\mathbf z}_t={\mathbf m}, {\mathbf x})}{{p_\theta}({\mathbf z}_s = {\mathbf m}| {\mathbf z}_t={\mathbf m})}}_{\text{Simplify using (22) and (27)}}  \nonumber \\
     & = \frac{\alpha_{s}- \alpha_{t}}{1 - \alpha_{t}} \log \frac{\alpha_{t}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{t})}{(1 - \alpha_{t}) \langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle} \nonumber \\
     & \hspace{1em} + \frac{1 - \alpha_{s}}{1 - \alpha_{t}}\log \frac{(1 - \alpha_{s})(\alpha_{t}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{t}))}{(1 - \alpha_{t})(\alpha_{s}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{s}))}
+\tag{30}
 \end{align}$$
 
 Thus, $\text{D}_{\text{KL}}(q({\mathbf z}_s | {\mathbf z}_t, {\mathbf x}) \| {p_\theta}({\mathbf z}_s | {\mathbf z}_t))$ can be written in the following manner where $\langle {\mathbf z}_t, {\mathbf x}\rangle$ evaluates to 1 if ${\mathbf z}_t = {\mathbf x}$ and $\langle {\mathbf z}_t, {\mathbf m}\rangle$ evaluates to 1 if ${\mathbf z}_t = {\mathbf m}$:
@@ -640,12 +640,12 @@ $$\begin{align}
 Thus, we derive the diffusion loss, ${\mathcal{L}_{T}}$, in the following manner:
 
 $$\begin{align}
-\tag{32}
     {\mathcal{L}_{T}}
     & = \mathbb{E}_{t \in \left\{\frac{1}{T}, \frac{2}{T}, \dots, 1\right\}}\mathbb{E}_{q({\mathbf z}_t | {\mathbf x})} T\text{D}_{\text{KL}}(q({\mathbf z}_s | {\mathbf z}_t, {\mathbf x}) \| {p_\theta}({\mathbf z}_s | {\mathbf z}_t)) \nonumber \\
     & = \mathbb{E}_{t \in \left\{\frac{1}{T}, \frac{2}{T}, \dots, 1\right\}}\mathbb{E}_{q({\mathbf z}_t | {\mathbf x})} T 
     \bigg[\frac{\alpha_{s}- \alpha_{t}}{1 - \alpha_{t}} \log \frac{\alpha_{t}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{t})}{(1 - \alpha_{t}) \langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle} \nonumber \\
     & \hspace{3.6cm} + \frac{1 - \alpha_{s}}{1 - \alpha_{t}}\log \frac{(1 - \alpha_{s})(\alpha_{t}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{t}))}{(1 - \alpha_{t})(\alpha_{s}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{s}))} \bigg] \langle {\mathbf z}_t, {\mathbf m}\rangle
+\tag{32}
 \end{align}$$
 
 Note that ${\mathcal{L}_{T}}$ is 0 if ${\mathbf z}_t$ is an unmasked token i.e. ${\mathbf z}_t = {\mathbf x}$.
@@ -655,11 +655,11 @@ Note that ${\mathcal{L}_{T}}$ is 0 if ${\mathbf z}_t$ is an unmasked token i.e. 
 Austin et al. (2021); Sohl-Dickstein et al. (2015) model $\alpha_i$ as $(\alpha_{i})_{i \in \{1, \dots, T\}} = 1 - \frac{i}{T}$ given latents ${\mathbf z}_{1,\dots,T}$. However, in this paper, we denote the latents as ${\mathbf z}_{t(0), \dots, t(T)}$; and hence, the $\alpha_{t(i)}$ are given as follows:
 
 $$\begin{align}
-\tag{33}
     & (\alpha_i)_{i \in \{1, \dots, T\}} = 1 - \frac{i}{T} & \text{\footnotesize From~Austin et al. (2021); Sohl-Dickstein et al. (2015).}\nonumber \\
     & \implies (\alpha_{i})_{k \in \{1, \dots, T + 1\}} = 1 - \frac{i}{T + 1} & \text{\footnotesize For } T + 1 \text{ latents} \nonumber \\
     & \implies (\alpha_{i})_{i \in \{0, \dots, T\}} = 1 - \frac{i + 1}{T + 1}  & \text{\footnotesize Offsetting the indices by 1.} \nonumber \\
     & \implies (\alpha_{{t(i)}})_{i \in \{0, \dots, T\}} = 1 - \frac{i + 1}{T + 1} & \text{\footnotesize Switching the notations from } \alpha_i \text{ to } \alpha_{t(i)} \text{.}
+\tag{33}
 \end{align}$$
 
 Consequently, from Equation 33, we derive that
@@ -681,7 +681,6 @@ $$\begin{align}
 The NELBO (2) simplifies to the following:
 
 $$\begin{align}
-\tag{39}
     & \mathbb{E}_q\left[
     - \log p_\theta({\mathbf x}| {\mathbf z}_{t(0)})
     + \underbrace{{\mathcal{L}_{T}}}_{
@@ -692,6 +691,7 @@ $$\begin{align}
     - \log p_\theta({\mathbf x}| {\mathbf z}_{t(0)})
     + T \bigg[\frac{\alpha_{s}- \alpha_{t}}{1 - \alpha_{t}} \log \frac{\alpha_{t}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{t})}{(1 - \alpha_{t}) \langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle} \nonumber \\
     & \hspace{3.9cm} + \frac{1 - \alpha_{s}}{1 - \alpha_{t}}\log \frac{(1 - \alpha_{s})(\alpha_{t}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{t}))}{(1 - \alpha_{t})(\alpha_{s}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle+ (1 - \alpha_{s}))} \bigg] \langle {\mathbf z}_t, {\mathbf m}\rangle\Bigg]
+\tag{39}
 \end{align}$$
 
 # B MDLM
@@ -707,18 +707,17 @@ We employ the RB techniques as described in Sec. 3.2.3 to simplify the NELBO 
 Using “Zero Masking Probabilities” (RB2) from Sec. 3.2.3, we set $\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf m}\rangle= 0$ in (32) to obtain the following simplified diffusion loss:
 
 $$\begin{align}
-\tag{40}
     {\mathcal{L}^{\text{RB2}}_{T}}
     = \mathbb{E}_{t \in \left\{\frac{1}{T}, \frac{2}{T}, \dots, 1\right\}}\mathbb{E}_{q({\mathbf z}_t | {\mathbf x})} T 
     \left[\frac{\alpha_{s}- \alpha_{t}}{1 - \alpha_{t}} \log \frac{1}{\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle} \right] \langle {\mathbf z}_t, {\mathbf m}\rangle\nonumber \\
     = \mathbb{E}_{t \in \left\{\frac{1}{T}, \frac{2}{T}, \dots, 1\right\}}\mathbb{E}_{q({\mathbf z}_t | {\mathbf x})} T 
     \left[\frac{\alpha_{t}- \alpha_{s}}{1 - \alpha_{t}} \log {\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle} \right] \langle {\mathbf z}_t, {\mathbf m}\rangle.
+\tag{40}
 \end{align}$$
 
 The corresponding Rao-Blackwellized NELBO is given as:
 
 $$\begin{align}
-\tag{41}
     & \mathbb{E}_q\left[
     - \log p_\theta({\mathbf x}| {\mathbf z}_{t(0)})
     + \underbrace{{\mathcal{L}^{\text{RB2}}_{T}}}_{
@@ -728,6 +727,7 @@ $$\begin{align}
     & = \mathbb{E}_{q,t}\left[
     - \log p_\theta({\mathbf x}| {\mathbf z}_{t(0)})
     + T \left[\frac{\alpha_{t}- \alpha_{s}}{1 - \alpha_{t}} \log {\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle} \right] \langle {\mathbf z}_t, {\mathbf m}\rangle\right]
+\tag{41}
 \end{align}$$
 
 ### B.1.2 Carry Over Unmasking
@@ -747,7 +747,6 @@ $$\begin{align}
 Thus, we have the following NELBO:
 
 $$\begin{align}
-\tag{43}
     & \mathbb{E}_q\left[
     - \log p_\theta({\mathbf x}| {\mathbf z}_{t(0)})
     + \underbrace{{\mathcal{L}^{\text{RB2 + RB1}}_{T}}}_{
@@ -757,6 +756,7 @@ $$\begin{align}
     & = \mathbb{E}_{q,t}\left[
     - \log p_\theta({\mathbf x}| {\mathbf z}_{t(0)})
     + T \left[\frac{\alpha_{t}- \alpha_{s}}{1 - \alpha_{t}} \log {\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle} \right] \right]
+\tag{43}
 \end{align}$$
 
 #### Comparing (43) and (41).
@@ -784,21 +784,21 @@ $$\begin{align}
 For the continous time case, from (36), we have
 
 $$\begin{align}
-\tag{45}
     & {\mathbf z}_{t(0)} \sim  \lim_{T \to \infty} \text{Cat}\left(.; \frac{T}{T+1}{\mathbf x}+ \frac{1}{T+1}{\mathbf m}\right) \nonumber \\
     & \implies {\mathbf z}_{t(0)} \sim  \text{Cat}\left(.; {\mathbf x}\right) \nonumber \\
     & \implies {\mathbf z}_{t(0)} = {\mathbf x}
+\tag{45}
 \end{align}$$
 
 Thus, the reconstruction loss reduces to 0 in the following manner:
 
 $$\begin{align}
-\tag{46}
     {\mathcal{L}_{\text{recons}}}& = - \log p_\theta({\mathbf x}| {\mathbf z}_{t(0)}) & \nonumber \\
                 & = - \log p_\theta({\mathbf x}| {\mathbf z}_{t(0)}={\mathbf x}) &\text{\footnotesize From~(45)}  \nonumber \\
                 & = - \log \langle \mathbf {x}_\theta({\mathbf x}, t(0)), {\mathbf x}\rangle & \nonumber \\
                 & = - \log \langle {\mathbf x}, {\mathbf x}\rangle & \text{\footnotesize Due to ``carry-over unmasking'' } \mathbf {x}_\theta({\mathbf x}, t(0)) = {\mathbf x} \nonumber \\
                 & = 0.  &
+\tag{46}
 \end{align}$$
 
 ### B.2.3 NELBO
@@ -806,7 +806,6 @@ $$\begin{align}
 Thus, we have the following NELBO:
 
 $$\begin{align}
-\tag{47}
     & \mathbb{E}_q\left[
     - \underbrace{\log p_\theta({\mathbf x}| {\mathbf z}_{t(0)})}_{=0 \text{ from~(46)}}
     + \underbrace{{\mathcal{L}^{\infty}_{\text{diffusion}}}}_{
@@ -814,6 +813,7 @@ $$\begin{align}
     + \underbrace{D_{\mathrm{KL}}[q({\mathbf z}_{t(T)} | {\mathbf x}) \| p_\theta({\mathbf z}_{t(T)}, t)]}_{
         =0 \text{ using ~(37) and (38)}} \nonumber \\
     & = \boxed{\mathbb{E}_{q,t}\left[ \frac{\alpha'_{t}}{1 - \alpha_{t}} \log \langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle\right]}
+\tag{47}
 \end{align}$$
 
 ## B.3 Final Algorithm
@@ -858,12 +858,12 @@ Here, we aim to express the rate change matrix $R_{t}$ in terms of the state tra
 Using (13), we can write ${q_{t|s}}$ as follows:
 
 $$\begin{align}
-\tag{50}
     {q_{t|s}}({\mathbf y}'| {\mathbf y})
         & = [{\mathbf y}']^\top [\alpha_{t|s}\mathbf{I}+ (1 - \alpha_{t|s}){\boldsymbol{1}}{\mathbf m}^\top]^\top {\mathbf y}\nonumber \\
         & = [{\mathbf y}']^\top [\alpha_{t|s}{\mathbf y}+ (1 - \alpha_{t|s}){\mathbf m}{\boldsymbol{1}}^\top {\mathbf y}] \nonumber \\
         & = [{\mathbf y}']^\top [\alpha_{t|s}{\mathbf y}+ (1 - \alpha_{t|s}){\mathbf m}] \nonumber \\
         & = \alpha_{t|s}[{\mathbf y}']^\top {\mathbf y}+ (1 - \alpha_{t|s})[{\mathbf y}']^\top {\mathbf m}
+\tag{50}
 \end{align}$$
 
 Now let’s analyze all possible combinations for the tuple $({\mathbf y}', {\mathbf y})$:
@@ -883,9 +883,9 @@ $$\begin{align}
 Similarly, using (50) and (48), we have ${q_{t|s}}({\mathbf m}|{\mathbf y}\neq {\mathbf m}) = 1 - \alpha_{t|s}$ and ${q_{t|s}}({\mathbf x}| {\mathbf y}\neq {\mathbf m}) = R_{t}({\mathbf m}, {\mathbf y}\neq {\mathbf m})\frac{1}{T}$. Thus,
 
 $$\begin{align}
-\tag{52}
     & \lim_{T \to \infty}\left[R_{t}({\mathbf m}, {\mathbf y}\neq {\mathbf m})\frac{1}{T}\right] = \lim_{T \to \infty}[1 - \alpha_{t|s}] \nonumber \\
     & \implies R_{t}({\mathbf m}, {\mathbf y}\neq {\mathbf m}) = \lim_{T \to \infty} T (1 - \alpha_{t|s}) = - \frac{\alpha'_{t}}{\alpha_{t}}
+\tag{52}
 \end{align}$$
 
 #### 3. Case $({\mathbf y}' = {\mathbf m}, {\mathbf y}= {\mathbf m})$:
@@ -974,13 +974,13 @@ where $K(a) = a \log a - a$. They mention that this expression can be derived fr
 Let’s focus on the diffusion loss for this process. As mentioned in the previous section, the reconstruction and prior loss terms reduce to zero. The continuous-time diffusion loss is given by:
 
 $$\begin{align}
-\tag{62}
     & \lim_{T \to \infty} T  \mathbb{E}_{t \in \{\frac{1}{T}, \frac{2}{T}, \ldots, 1\}, {\mathbf y}\sim q_t(. | {\mathbf x})} [\text{D}_{\text{KL}}({q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x}) \| p_{s|t}({\mathbf y}' | {\mathbf y}))] \nonumber \\
     & = \lim_{T \to \infty} T  \mathbb{E}_{t \in \{\frac{1}{T}, \frac{2}{T}, \ldots, 1\}, {\mathbf y}\sim q_t(. | {\mathbf x})} \left[\sum_{{\mathbf y}'} {q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x}) \log \frac{{q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x})}{p_{s|t}({\mathbf y}' | {\mathbf y}, {\mathbf x})} \right] \nonumber \\
     & = \mathbb{E}_{t \in [0, 1], {\mathbf y}\sim q_t(. | {\mathbf x})} \left[\lim_{T \to \infty} T \sum_{{\mathbf y}'} {q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x}) \log \frac{{q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x})}{p_{s|t}({\mathbf y}' | {\mathbf y}, {\mathbf x})} \right] \nonumber \\
     & = \mathbb{E}_{t \in [0, 1], {\mathbf y}\sim q_t(. | {\mathbf x})} \left[
         \underbrace{\lim_{T \to \infty} T {q_{s|t}}({\mathbf y}| {\mathbf y}, {\mathbf x}) \log \frac{{q_{s|t}}({\mathbf y}| {\mathbf y}, {\mathbf x})}{p_{s|t}({\mathbf y}| {\mathbf y}, {\mathbf x})}}_{\textbf{Term 1}} + 
         \underbrace{\lim_{T \to \infty} T \sum_{{\mathbf y}' \neq {\mathbf y}} {q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x}) \log \frac{{q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x})}{p_{s|t}({\mathbf y}' | {\mathbf y}, {\mathbf x})}}_{\textbf{Term 2}} \right]
+\tag{62}
 \end{align}$$
 
 Let’s simplify these two terms separately. For the derivation, we’ll rely on two key observations: In the limiting case as $T \to \infty$, it follows from (49) that $\lim_{T \to \infty} {q_{s|t}}({\mathbf y}| {\mathbf y}, {\mathbf x}) = 1$ and from (59) that $\lim_{T \to \infty} {p_{s|t}}({\mathbf y}| {\mathbf y}, {\mathbf x}) = 1$.
@@ -988,7 +988,6 @@ Let’s simplify these two terms separately. For the derivation, we’ll rely on
 #### Term 1:
 
 $$\begin{align}
-\tag{63}
     & \lim_{T \to \infty} T {q_{s|t}}({\mathbf y}| {\mathbf y}, {\mathbf x}) \log \frac{{q_{s|t}}({\mathbf y}| {\mathbf y}, {\mathbf x})}{p_{s|t}({\mathbf y}| {\mathbf y}, {\mathbf x})} & \nonumber \\
     & \text{\footnotesize } \because \lim_{T \to \infty}{q_{s|t}}({\mathbf y}| {\mathbf y}, {\mathbf x}) = 1 \text{; hence,} \nonumber \\
     & = \lim_{T \to \infty} T \log \frac{{q_{s|t}}({\mathbf y}| {\mathbf y}, {\mathbf x})}{p_{s|t}({\mathbf y}| {\mathbf y}, {\mathbf x})} \nonumber \\
@@ -1002,13 +1001,13 @@ $$\begin{align}
     &\text{\footnotesize } \because \lim_{T \to \infty} T \mathcal{O}\left(\frac{1}{T^2}\right) = 0 \text{, we get:} \nonumber \\
     & = \tilde{R}_{t}({\mathbf y}, {\mathbf y}) - \tilde{R}^{\theta}_{t}({\mathbf y}, {\mathbf y}) \nonumber \\
     & \text{\footnotesize Using (58) and~(60), we get:} \nonumber \\
-    & = - \sum_{{\mathbf y}' \neq {\mathbf y}}R_{t}({\mathbf y}, {\mathbf y}') \left( \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}  - {\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'} \right)
+    & = - \sum_{{\mathbf y}' \neq {\mathbf y}}R_{t}({\mathbf y}, {\mathbf y}') \left( \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}  - {\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'} \right)  
+\tag{63}
 \end{align}$$
 
 #### Term 2:
 
 $$\begin{align}
-\tag{64}
     & \lim_{T \to \infty} T \sum_{{\mathbf y}' \neq {\mathbf y}}  {q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x}) \log \frac{{q_{s|t}}({\mathbf y}' | {\mathbf y}, {\mathbf x})}{p_{s|t}({\mathbf y}' | {\mathbf y}, {\mathbf x})} \nonumber \\
     & \text{\footnotesize Substituting } {q_{s|t}} \text{ and } {p_{s|t}} \text{ from (49) and~(59), we get:}\nonumber \\
     & = \lim_{T \to \infty} T \sum_{{\mathbf y}' \neq {\mathbf y}}  \left[\left[\frac{q_s({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}R_{t}({\mathbf y}, {\mathbf y}') \frac{1}{T} + \mathcal{O}\left(\frac{1}{T^2}\right) \right] \log \frac{\frac{q_s({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}R_{t}({\mathbf y}, {\mathbf y}') \frac{1}{T} + \mathcal{O}\left(\frac{1}{T^2}\right)}{{\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'}R_{t}({\mathbf y}, {\mathbf y}') \frac{1}{T} + \mathcal{O}\left(\frac{1}{T^2}\right)} \right]\nonumber \\
@@ -1016,12 +1015,12 @@ $$\begin{align}
     &\text{\footnotesize } \because \lim_{T \to \infty} T \mathcal{O}\left(\frac{1}{T^2}\right) = 0 \text{, we get:} \nonumber \\
     & = \sum_{{\mathbf y}' \neq {\mathbf y}}  \frac{q_s({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}R_{t}({\mathbf y}, {\mathbf y}')  \log \frac{\frac{q_s({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}\cancel{R_{t}({\mathbf y}, {\mathbf y}')}}{{\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'}\cancel{R_{t}({\mathbf y}, {\mathbf y}')}} \nonumber \\
     & = \sum_{{\mathbf y}' \neq {\mathbf y}}  \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}R_{t}({\mathbf y}, {\mathbf y}') \left( \log \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})} - \log {\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'} \right)
+\tag{64}
 \end{align}$$
 
 Finally, plugging (63) and (64) into (62) yields us the NELBO as proposed in Lou et al. (2023):
 
 $$\begin{align}
-\tag{65}
     & \mathbb{E}_{t \in [0, 1], {\mathbf y}\sim q_t(. | {\mathbf x})} \Bigg[- \sum_{{\mathbf y}' \neq {\mathbf y}}R_{t}({\mathbf y}, {\mathbf y}') \left( \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}  - {\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'} \right) \nonumber \\
     & \hspace{2.57cm} + \sum_{{\mathbf y}' \neq {\mathbf y}}  \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}R_{t}({\mathbf y}, {\mathbf y}') \Bigg( \log \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})} - \log {\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'} \Bigg) \Bigg] \nonumber \\
     & = \mathbb{E}_{t \in [0, 1], {\mathbf y}\sim q_t(. | {\mathbf x})} \Bigg[\sum_{{\mathbf y}' \neq {\mathbf y}}R_{t}({\mathbf y}, {\mathbf y}') \Bigg( - \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}  + {\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'}  \nonumber \\
@@ -1032,6 +1031,7 @@ $$\begin{align}
         - \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}\log {\mathbf s}_\theta({\mathbf y})_{{\mathbf y}'}
         + K\left(\frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf y}| {\mathbf x})}\right) 
         \right) \right]}
+\tag{65}
 \end{align}$$
 
 where $K(a) = a \log a - a$. This concludes the proof.
@@ -1091,18 +1091,17 @@ Let’s examine the cases where ${\mathbf y}= {\mathbf m}$ and ${\mathbf y}\neq 
 For ${\mathbf y}' \neq {\mathbf m}$, the reverse rate $\tilde{R}_{t}({\mathbf y}', {\mathbf y}= {\mathbf m})$ is given by:
 
 $$\begin{align}
-\tag{77}
     & \tilde{R}_{t}({\mathbf y}'\neq {\mathbf m}, {\mathbf y}= {\mathbf m}) \nonumber \\
     & = {\mathbf s}_\theta({\mathbf y}= {\mathbf m})_{{\mathbf y}' \neq {\mathbf m}}R_{t}({\mathbf y}= {\mathbf m}, {\mathbf y}') \nonumber \\
     & \text{\footnotesize Using~(71) and~(56), we get:} \nonumber \\
     & = \frac{\alpha_{t}}{1-\alpha_{t}}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf y}' \rangle \left[- \frac{\alpha'_{t}}{\alpha_{t}}\right] \nonumber \\
     & = - \frac{\alpha'_{t}}{1-\alpha_{t}}\langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf y}' \rangle
+\tag{77}
 \end{align}$$
 
 For ${\mathbf y}' = {\mathbf m}$, the reverse rate $\tilde{R}_{t}({\mathbf y}', {\mathbf y}= {\mathbf m})$ is given by:
 
 $$\begin{align}
-\tag{78}
     & \tilde{R}_{t}({\mathbf y}' = {\mathbf m}, {\mathbf y}= {\mathbf m}) \nonumber \\
     &=  - \sum_{\tilde {\mathbf y}\neq {\mathbf m}}\tilde{R}_{t}(\tilde {\mathbf y}, {\mathbf y}= {\mathbf m}) \nonumber \\
     & \text{\footnotesize Using~(77), we get:} \nonumber \\
@@ -1110,6 +1109,7 @@ $$\begin{align}
     & = \frac{\alpha'_{t}}{1-\alpha_{t}} \sum_{\tilde {\mathbf y}\neq {\mathbf m}} \langle \mathbf {x}_\theta({\mathbf z}_t, t), \tilde {\mathbf y}\rangle \nonumber \\
     & \text{\footnotesize “zero-masking probability” in~Sec.~3.2.3 } \implies \sum_{\tilde {\mathbf y}\neq {\mathbf m}} \langle \mathbf {x}_\theta({\mathbf z}_t, t), \tilde {\mathbf y}\rangle = 1 \text{; hence,} \nonumber \\
     & = \frac{\alpha'_{t}}{1-\alpha_{t}}.
+\tag{78}
 \end{align}$$
 
 #### Case ${\mathbf y}\neq {\mathbf m}$:
@@ -1117,35 +1117,34 @@ $$\begin{align}
 For ${\mathbf y}' \neq {\mathbf y}$ we have:
 
 $$\begin{align}
-\tag{79}
     & \tilde{R}_{t}({\mathbf y}' \notin \{{\mathbf y}, {\mathbf m}\}, {\mathbf y}\neq {\mathbf m}) \nonumber \\
     & = {\mathbf s}_\theta({\mathbf y}\neq {\mathbf m})_{{\mathbf y}' \notin \{{\mathbf y}, {\mathbf m}\}} \underbrace{R_{t}({\mathbf y}\neq {\mathbf m}, {\mathbf y}' \notin \{{\mathbf y}, {\mathbf m}\})}_{= 0 \text{ from~(56)}} \nonumber \\
     & = 0
+\tag{79}
 \end{align}$$
 
 For ${\mathbf y}' = {\mathbf m}$, we have:
 
 $$\begin{align}
-\tag{80}
     & \tilde{R}_{t}({\mathbf y}' = {\mathbf m}, {\mathbf y}\neq {\mathbf m}) \nonumber \\
     & = {\mathbf s}_\theta({\mathbf y}\neq {\mathbf m})_{{\mathbf y}' = {\mathbf m}} \underbrace{R_{t}({\mathbf y}\neq {\mathbf m}, {\mathbf y}'  = {\mathbf m})}_{= 0 \text{ from~(56)}} \nonumber \\
     & = 0
+\tag{80}
 \end{align}$$
 
 Thus, for ${\mathbf y}' = {\mathbf y}$, we have:
 
 $$\begin{align}
-\tag{81}
     & \tilde{R}_{t}({\mathbf y}' = {\mathbf y}, {\mathbf y}\neq {\mathbf m}) \nonumber \\
     &=  - \sum_{\tilde {\mathbf y}\neq {\mathbf y}}\tilde{R}_{t}(\tilde {\mathbf y}, {\mathbf y}\neq {\mathbf m}) \nonumber \\
     & = - \underbrace{\tilde{R}_{t}(\tilde {\mathbf y}= {\mathbf m}, {\mathbf y}\neq {\mathbf m})}_{=0 \text{ from~(80)}} - \underbrace{\sum_{\tilde {\mathbf y}\notin \{{\mathbf y}, {\mathbf m}\}} \tilde{R}_{t}(\tilde {\mathbf y}, {\mathbf y}\neq {\mathbf m})}_{=0 \text{ from~(79)}}  \nonumber \\
     & = 0
+\tag{81}
 \end{align}$$
 
 Summarizing (77), (78), (79), (80), (81), we have:
 
 $$\begin{align}
-\tag{82}
     \tilde{R}_{t}({\mathbf y}', {\mathbf y}) & =
         \begin{cases}
             - \langle \mathbf {x}_\theta({\mathbf y}, t), {\mathbf y}' \rangle \frac{\alpha'_{t}}{1 - \alpha_{t}} & \text{\footnotesize } {\mathbf y}' \neq {\mathbf m}, {\mathbf y}= {\mathbf m}\\
@@ -1153,6 +1152,7 @@ $$\begin{align}
             0 & \text{\footnotesize otherwise.}
         \end{cases} \nonumber \\
         & = \boxed{- \frac{\alpha'_{t}}{1 - \alpha_{t}} [{\mathbf y}']^\top [\mathbf {x}_\theta({\mathbf y}, t) - {\mathbf m}] \langle {\mathbf y}, {\mathbf m}\rangle}
+\tag{82}
 \end{align}$$
 
 ## C.5 Deriving MDLM’s NELBO via CTMC
@@ -1164,7 +1164,6 @@ Now, we aim to show that substituting the expression for the rate matrix $R_{t}$
 Recall that for absorbing state diffusion, ${\mathbf y}$ takes only two possible values, i.e., ${\mathbf y}\in \{{\mathbf x}, {\mathbf m}\}$. Thus, we expand (65) as follows:
 
 $$\begin{align}
-\tag{83}
     & \mathbb{E}_{t \in [0, 1], {\mathbf y}\sim q_t(. | {\mathbf x})} \Bigg[
         \langle {\mathbf y}, {\mathbf x}\rangle \left[
             \sum_{{\mathbf y}' \neq {\mathbf x}} R_{t}({\mathbf x}, {\mathbf y}') \left(
@@ -1201,24 +1200,24 @@ $$\begin{align}
                 - \underbrace{\sum_{{\mathbf y}' \neq {\mathbf m}} \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})}\log {\mathbf s}_\theta({\mathbf m})_{{\mathbf y}'}}_{\textbf{Term 2}}
                 + \underbrace{\sum_{{\mathbf y}' \neq {\mathbf m}} K\left(\frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})}\right)}_{\textbf{Term 3}}
                 \right) \right]
+\tag{83}
 \end{align}$$
 
 #### Term 1:
 
 $$\begin{align}
-\tag{84}
     & \sum_{{\mathbf y}\neq {\mathbf m}} {\mathbf s}_\theta({\mathbf m})_{\mathbf y}\nonumber \\
     & \text{\footnotesize Using~(67), we get,} \nonumber \\
     & = \sum_{{\mathbf y}\neq {\mathbf m}} \frac{\alpha_{t}}{1 - \alpha_{t}} \langle \mathbf {x}_\theta({\mathbf m}, t), {\mathbf y}\rangle \nonumber \nonumber \\
     & = \frac{\alpha_{t}}{1 - \alpha_{t}} \sum_{{\mathbf y}\neq {\mathbf m}}  \langle \mathbf {x}_\theta({\mathbf m}, t), {\mathbf y}\rangle \nonumber \\
     & \text{\footnotesize “zero-masking probability” in~Sec.~3.2.3 } \implies \sum_{{\mathbf y}\neq {\mathbf m}}  \langle \mathbf {x}_\theta({\mathbf m}, t), {\mathbf y}\rangle = 1 \text{; hence,} \nonumber \\
-    & = \frac{\alpha_{t}}{1 - \alpha_{t}}
+    & = \frac{\alpha_{t}}{1 - \alpha_{t}} 
+\tag{84}
 \end{align}$$
 
 #### Term 2:
 
 $$\begin{align}
-\tag{85}
         & \sum_{{\mathbf y}' \neq {\mathbf m}} \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})}\log {\mathbf s}_\theta({\mathbf m})_{{\mathbf y}'} \nonumber \\
         & = \frac{q_t({\mathbf x}|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})}\log {\mathbf s}_\theta({\mathbf m})_{{\mathbf x}}
         + \sum_{{\mathbf y}' \not \in \{{\mathbf m}, {\mathbf x}\}} \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})}\log {\mathbf s}_\theta({\mathbf m})_{{\mathbf y}'}\nonumber \\
@@ -1230,12 +1229,12 @@ $$\begin{align}
         & = \frac{\alpha_{t}}{1 - \alpha_{t}}\log \left[ \frac{\alpha_{t}}{1 - \alpha_{t}} \langle \mathbf {x}_\theta({\mathbf m}, t), {\mathbf x}\rangle \right] \nonumber \\
         & = \frac{\alpha_{t}}{1 - \alpha_{t}}\log \frac{\alpha_{t}}{1 - \alpha_{t}}
         + \frac{\alpha_{t}}{1 - \alpha_{t}}\log \langle \mathbf {x}_\theta({\mathbf m}, t), {\mathbf x}\rangle
+\tag{85}
 \end{align}$$
 
 #### Term 3:
 
 $$\begin{align}
-\tag{86}
     & \sum_{{\mathbf y}' \neq {\mathbf m}} K\left(\frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})}\right) \nonumber \\
     & = \sum_{{\mathbf y}' \neq {\mathbf m}} \left[\frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} \log \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} - \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} \right]  \nonumber \\
     & = \frac{q_t({\mathbf x}|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} \log \frac{q_t({\mathbf x}|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} - \frac{q_t({\mathbf x}|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})}  + \sum_{{\mathbf y}' \not \in \{{\mathbf x}, {\mathbf m}\}} \left[\frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} \log \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} - \frac{q_t({\mathbf y}'|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} \right]  \nonumber \\
@@ -1243,12 +1242,12 @@ $$\begin{align}
     & = \frac{q_t({\mathbf x}|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} \log \frac{q_t({\mathbf x}|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} - \frac{q_t({\mathbf x}|{\mathbf x})}{q_t({\mathbf m}| {\mathbf x})} \nonumber \\
     & \text{\footnotesize Substituting the values using~(4), we get:}\nonumber \\
     & = \frac{\alpha_{t}}{1 - \alpha_{t}} \log \frac{\alpha_{t}}{1 - \alpha_{t}} - \frac{\alpha_{t}}{1 - \alpha_{t}}
+\tag{86}
 \end{align}$$
 
 Substituing (84), (85), and (86) in (83) we get,
 
 $$\begin{align}
-\tag{87}
     & \mathbb{E}_{t \in [0, 1], {\mathbf y}\sim q_t(. | {\mathbf x})}
         \langle {\mathbf y}, {\mathbf m}\rangle \Bigg[- \frac{\alpha'_{t}}{\alpha_{t}} \Bigg(
         \cancel{\frac{\alpha_{t}}{1 - \alpha_{t}}
@@ -1265,6 +1264,7 @@ $$\begin{align}
     & \text{\footnotesize Under the SUBS{} parameterization, } \log \langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle = 0 \text{ when } {\mathbf z}_t = {\mathbf x} \text{; hence } \langle {\mathbf y}, {\mathbf m}\rangle \text{ can be dropped:} \nonumber \\
     & = \boxed{\mathbb{E}_{t \in [0, 1], {\mathbf y}\sim q_t(. | {\mathbf x})}
          \left[\frac{\alpha'_{t}}{1 - \alpha_{t}}\log \langle \mathbf {x}_\theta({\mathbf z}_t, t), {\mathbf x}\rangle \right] }
+\tag{87}
 \end{align}$$
 
 This concludes the proof.
@@ -1287,11 +1287,11 @@ $$\begin{align}
 However, this expression doesn’t hold for a diffusion model, since at each training step, a fraction of the input tokens are masked before being fed to the model. Let $p_m$ be the probability of a token being masked at a timestep $t$. For the log-linear schedule in our experiments, $p_m=t$. Thus, the expected number of tokens seen by the diffusion model is:
 
 $$\begin{align}
-\tag{89}
     & \mathbb{E}_{t \sim \mathcal{U}[0, 1]} [\texttt{training\_steps} \times \texttt{batch\_size} \times \texttt{context\_length} \times p_m] & \nonumber \\
     & = \texttt{training\_steps} \times \texttt{batch\_size} \times \texttt{context\_length} \times \mathbb{E}_{t \sim \mathcal{U}[0, 1]} [p_m] & \nonumber \\
     & = \texttt{training\_steps} \times \texttt{batch\_size} \times \texttt{context\_length} \times \mathbb{E}_{t \sim \mathcal{U}[0, 1]} [t] & \text{\footnotesize } \because p_m = t\nonumber \\
     & = \texttt{training\_steps} \times \texttt{batch\_size} \times \texttt{context\_length} \times 0.5. & \text{\footnotesize } \because \mathbb{E}_{t \sim \mathcal{U}[0, 1]} [t] = 0.5
+\tag{89}
 \end{align}$$
 
 #### LM1B.

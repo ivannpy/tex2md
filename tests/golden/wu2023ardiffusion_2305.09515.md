@@ -8,7 +8,7 @@ marginnote:
   - bookmd5: 20f4ff8ceeae543fdf7250c50857523ffcd0274d67c1c0a1089ce2cecb2c8dbc
     path: "PCIC/Tesis/Text generation/AR-DIFFUSION- Auto-Regressive Diffusion Model for Text Generation.pdf"
 source: "arXiv LaTeX, tex2md 0.1"
-converted: 2026-11-22
+converted: 2026-11-29
 ---
 
 # AR-Diffusion: Auto-Regressive Diffusion Model for Text Generation
@@ -135,7 +135,7 @@ f(n, t)=\mathrm{clip}\big(\frac{t_e-t_s}{n_e-n_s}(n-n_s)+t_s, 0, T\big)
 
  Sample ${\boldsymbol{z}}_{f(n,t)}^n$ for each $n$ in different positions with Gaussian reparameterization.
 
- According to Eq. (3) and Eq. (9), employ gradient descent to optimize the objective:
+ According to equation (3) and equation (9), employ gradient descent to optimize the objective:
 
 $$\begin{equation}
 \small
@@ -163,7 +163,7 @@ Typically, the generation process needs to go through all the sentence-level tim
 
 To ensure consistency between training and inference, we also need to calculate the timestep for each token during the inference process. Therefore, we first establish an anchor point, and then uniformly select a decreasing subsequence $\{t_i\}^M_{i=0}$ from all timesteps ($T+N$ to $0$). The count of this sequence is the total decoding steps $M$ ($M \ll T+N$). For example, assuming the interval is $500$ and $T+N$ is $2500$, then $M$ is $5$, and the subsequence is $[2500, 2000, 1500, 1000, 500, 0]$.
 
-Each element of this subsequence represents the sentence-level timesteps $t$, and we can use Eq. (6) to calculate $(n_s, t_s)$. Then, based on Eq. (7), we calculate the token-level timesteps corresponding to each position. We take the current sentence-level timestep $t_i$ and the next sentence-level timestep $t_{i+1}$, and calculate the token-level timesteps $f(n, t_i)$ and $f(n, t_{i+1})$ for each position. Since $M \ll T+N$, $t_{i+1} \ll t_i$, implying that $f(n, t_i) \ll f(n, t_{i+1})$. The essence of Skipping is reflected in the fact that each token undergoes significant span during denoising (from $f(n, t_i)$ to $f(n, t_{i+1})$).
+Each element of this subsequence represents the sentence-level timesteps $t$, and we can use equation (6) to calculate $(n_s, t_s)$. Then, based on equation (7), we calculate the token-level timesteps corresponding to each position. We take the current sentence-level timestep $t_i$ and the next sentence-level timestep $t_{i+1}$, and calculate the token-level timesteps $f(n, t_i)$ and $f(n, t_{i+1})$ for each position. Since $M \ll T+N$, $t_{i+1} \ll t_i$, implying that $f(n, t_i) \ll f(n, t_{i+1})$. The essence of Skipping is reflected in the fact that each token undergoes significant span during denoising (from $f(n, t_i)$ to $f(n, t_{i+1})$).
 
 **Algoritmo 2.** Inference Process of AR-Diffusion with the Skipping Mechanism.
 
@@ -178,9 +178,9 @@ Sample ${\boldsymbol{z}}_{t_0} \sim \mathcal{N}(\textbf{0}, \textbf{I})$.
 
 **for** $i = 0$ to $M-1$ **do**
 
- Calculate the start point $(n_s, t_s)$ using Eq. (6).
+ Calculate the start point $(n_s, t_s)$ using equation (6).
 
- Based on the current sentence-level inference steps $t_i$ and the next one $t_{i+1}$, assign token-level timesteps $f(n, t_i)$ and $f(n, t_{i+1})$ to token in position $n$ using Eq. (7).
+ Based on the current sentence-level inference steps $t_i$ and the next one $t_{i+1}$, assign token-level timesteps $f(n, t_i)$ and $f(n, t_{i+1})$ to token in position $n$ using equation (7).
 
  Reverse sample ${\boldsymbol{z}}_{t_{i+1}}=\big({\boldsymbol{z}}^{1}_{f(1,t_{i+1})}, {\boldsymbol{z}}^{2}_{f(2,t_{i+1})},\cdots, {\boldsymbol{z}}^{N}_{f(N,t_{i+1})}\big)$ from $p_{\theta}({\boldsymbol{z}}_{t_{i+1}}\mid {\boldsymbol{z}}_{t_{i}};{\boldsymbol{x}})$ with the following formulas:
 
@@ -214,7 +214,7 @@ $$\begin{equation}
 \end{gathered}
 \end{equation}$$
 
-In Eq. (10), the conditional distribution of ${\boldsymbol{z}}_{t_{i+1}}$ is inferred by $p_{\theta}({\boldsymbol{z}}_{t_{i+1}}|{\boldsymbol{z}}_{t_{i}};{\boldsymbol{x}})$, and then we decompose it by positions due to the independent forward process of elements at different positions. From Eq. (11) to Eq. (12), we establish the relationship between tokens at different timesteps, and the detailed derivation can be found in Appendix A.
+In equation (10), the conditional distribution of ${\boldsymbol{z}}_{t_{i+1}}$ is inferred by $p_{\theta}({\boldsymbol{z}}_{t_{i+1}}|{\boldsymbol{z}}_{t_{i}};{\boldsymbol{x}})$, and then we decompose it by positions due to the independent forward process of elements at different positions. From equation (11) to equation (12), we establish the relationship between tokens at different timesteps, and the detailed derivation can be found in §A.
 
 # 4 Experiments
 
@@ -266,11 +266,11 @@ Our training parameters on different datasets are shown in Table 1. Our linear 
 
 | Dataset | Lr & Schedule | Batch Size | Optimized Steps | Target Length |  |  |
 |:---|:--:|:--:|:--:|:--:|:--:|:--:|
-| XSum | 8e-4 & Cosine | 128$\times$<!-- -->3$\times$<!-- -->8 | 80,000 / 3 | 50 |  |  |
-| Cnn/DailyMail | 8e-4 & Cosine | 80$\times$<!-- -->5$\times$<!-- -->8 | 100,000 / 5 | 180 |  |  |
-| IWSLT14 De→En | 2e-3 & Cosine | 192$\times$<!-- -->2$\times$<!-- -->8 | 160,000 / 2 | 90 |  |  |
-| IWSLT14 En→De | 1.8e-3 & Cosine | 768$\times$<!-- -->1$\times$<!-- -->8 | 60,000 | 90 |  |  |
-| CommonGen | 3e-4 & Constant | 384$\times$<!-- -->1$\times$<!-- -->8 | 40,000 | 54 |  |  |
+| XSum | 8e-4 & Cosine | 128$\times$3$\times$8 | 80,000 / 3 | 50 |  |  |
+| Cnn/DailyMail | 8e-4 & Cosine | 80$\times$5$\times$8 | 100,000 / 5 | 180 |  |  |
+| IWSLT14 De→En | 2e-3 & Cosine | 192$\times$2$\times$8 | 160,000 / 2 | 90 |  |  |
+| IWSLT14 En→De | 1.8e-3 & Cosine | 768$\times$1$\times$8 | 60,000 | 90 |  |  |
+| CommonGen | 3e-4 & Constant | 384$\times$1$\times$8 | 40,000 | 54 |  |  |
 
 ## 4.3 Main Results
 
@@ -474,7 +474,7 @@ q({\boldsymbol{z}}_{t_{i+1}}|{\boldsymbol{z}}_{t_{i}},{\boldsymbol{z}}_{0})&=q({
 
 Similarly, we reach the same conclusion regarding $p_{\theta}({\boldsymbol{z}}_{t_{i+1}}|{\boldsymbol{z}}_{t_{i}})$.
 
-Based on Eq. (13), which consists of $q({\boldsymbol{z}}_{t}|{\boldsymbol{z}}_{t-1}, {\boldsymbol{z}}_0)$, and the interchangeability between $q({\boldsymbol{z}}_{t}|{\boldsymbol{z}}_{t-1}, {\boldsymbol{z}}_0)$ and $p_{\theta}({\boldsymbol{z}}_{t-1}|{\boldsymbol{z}}_{t})$, we can decompose $q({\boldsymbol{z}}_{t_{i+1}}|{\boldsymbol{z}}_{t_i}, {\boldsymbol{z}}_0)$ by incorporating ${\boldsymbol{z}}_{t_i}$ and ${\boldsymbol{z}}_0$, and utilize our estimated ${\boldsymbol{z}}_0$ to determine the expression of $p_{\theta}({\boldsymbol{z}}_{t_{i+1}}|{\boldsymbol{z}}_{t_i})$.
+Based on equation (13), which consists of $q({\boldsymbol{z}}_{t}|{\boldsymbol{z}}_{t-1}, {\boldsymbol{z}}_0)$, and the interchangeability between $q({\boldsymbol{z}}_{t}|{\boldsymbol{z}}_{t-1}, {\boldsymbol{z}}_0)$ and $p_{\theta}({\boldsymbol{z}}_{t-1}|{\boldsymbol{z}}_{t})$, we can decompose $q({\boldsymbol{z}}_{t_{i+1}}|{\boldsymbol{z}}_{t_i}, {\boldsymbol{z}}_0)$ by incorporating ${\boldsymbol{z}}_{t_i}$ and ${\boldsymbol{z}}_0$, and utilize our estimated ${\boldsymbol{z}}_0$ to determine the expression of $p_{\theta}({\boldsymbol{z}}_{t_{i+1}}|{\boldsymbol{z}}_{t_i})$.
 
 $$\begin{equation}
 \small
@@ -513,7 +513,7 @@ $$\begin{equation}
 \tag{16}
 \end{equation}$$
 
-Building upon Eq. (15), we substitute ${\boldsymbol{z}}^n_{0}$ with ${\boldsymbol{g}}_{\theta}({\boldsymbol{z}}^n_{f(n,t)}, f(n,t);{\boldsymbol{x}})$, yielding the final formula for $p_{\theta}\big({\boldsymbol{z}}^{n}_{f(n, t_{i+1})}\mid {\boldsymbol{z}}^{n}_{f(n, t_{i})};{\boldsymbol{x}}\big)$ as the following equation.
+Building upon equation (15), we substitute ${\boldsymbol{z}}^n_{0}$ with ${\boldsymbol{g}}_{\theta}({\boldsymbol{z}}^n_{f(n,t)}, f(n,t);{\boldsymbol{x}})$, yielding the final formula for $p_{\theta}\big({\boldsymbol{z}}^{n}_{f(n, t_{i+1})}\mid {\boldsymbol{z}}^{n}_{f(n, t_{i})};{\boldsymbol{x}}\big)$ as the following equation.
 
 $$\begin{equation}
 \small

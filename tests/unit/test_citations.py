@@ -133,3 +133,48 @@ def test_acm_reference_format_key_on_the_line_after_the_label():
 def test_plain_bib_keeps_paren_math():
     from tex2md.preprocess.citations import plain_bib
     assert plain_bib(r"Pixart-{\(\alpha\)}: Fast") == r"Pixart-$\alpha$: Fast"
+
+
+BBL_COUNTED = r"""
+\begin{thebibliography}{3}
+\bibitem[Austin et~al.(2021)Austin, Johnson, Ho, Tarlow, and Van
+  Den~Berg]{austin2021structured}
+Jacob Austin, Daniel~D Johnson, and Rianne Van Den~Berg.
+\newblock Structured denoising diffusion models in discrete state-spaces.
+\newblock \emph{Advances in neural information processing systems},
+  34:\penalty0 17981--17993, 2021.
+
+\bibitem[Austin et~al.(2021{\natexlab{2}})Austin, Odena, Nye, and
+  Sutton]{austin2021program}
+Jacob Austin, Augustus Odena, and Charles Sutton.
+\newblock Program synthesis with large language models.
+\newblock \emph{arXiv preprint arXiv:2108.07732}, 2021{\natexlab{2}}.
+
+\bibitem[Ho et~al.(2020)Ho, Jain, and Abbeel]{ho2020}
+Jonathan Ho, Ajay Jain, and Pieter Abbeel.
+\newblock Denoising diffusion probabilistic models, 2020.
+\end{thebibliography}
+"""
+
+
+def test_a_count_instead_of_a_letter_after_the_year_becomes_the_letter():
+    # su2026opdlm: a .bst that writes 2021{\natexlab{2}} for the second work gave "(Austin et al., 20212)"
+    from tex2md.preprocess.citations import bibliography_tex
+    bib = parse_bbl(BBL_COUNTED)
+    assert [b["year"] for b in bib] == ["2021a", "2021b", "2020"]
+    stats = {"unresolved_cites": 0}
+    text = resolve_cites(r"\citep{austin2021structured} and \citet{austin2021program}", bib, stats)
+    assert text == "(Austin et al., 2021a) and Austin et al. (2021b)"
+    listed = bibliography_tex(bib)
+    assert "Austin et al. (2021a). Jacob Austin" in listed and "Austin et al. (2021b). Jacob Austin" in listed
+    # the year printed inside the entry loses the count: "2021.", not "20212."
+    assert "arXiv:2108.07732, 2021." in listed and "20212" not in listed
+
+
+def test_letters_written_by_natbib_stay_as_they_are():
+    bbl = (r"\begin{thebibliography}{2}\bibitem[Zhu et~al.(2023{\natexlab{a}})Zhu and Li]{a}Z. One, 2023{\natexlab{a}}."
+           "\n" r"\bibitem[Zhu et~al.(2023{\natexlab{b}})Zhu and Li]{b}Z. Two, 2023{\natexlab{b}}.\end{thebibliography}")
+    bib = parse_bbl(bbl)
+    # (the braces go when pandoc reads the citation: "2023a")
+    assert [b["year"] for b in bib] == ["2023{a}", "2023{b}"]
+    assert plain_bib(bib[0]["year"]) == "2023a" and plain_bib(bib[0]["body"]).endswith("2023a.")

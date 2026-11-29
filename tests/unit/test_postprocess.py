@@ -129,3 +129,55 @@ def test_tidy_math_drops_a_formula_that_is_only_a_comment():
 def test_tidy_math_dollar_sign_at_the_end_of_a_formula():
     from tex2md.postprocess.markdown import tidy_math
     assert tidy_math(r"x. $^\$$ Reported in") == r"x. $^\textdollar$ Reported in"
+
+
+def test_the_comment_pandoc_puts_between_a_formula_and_a_digit_goes():
+    from tex2md.postprocess.markdown import drop_math_separators
+    # su2026opdlm: "$\sim$<!-- -->60K samples", "14.4 $\pm$<!-- -->3.7"
+    assert drop_math_separators(r"of $\sim$<!-- -->60K samples, 14.4 $\pm$<!-- -->3.7 |") == r"of $\sim$60K samples, 14.4 $\pm$3.7 |"
+    # on a line of its own it keeps two lists apart
+    lists = "- a\n\n<!-- -->\n\n- b"
+    assert drop_math_separators(lists) == lists
+    assert postprocess("Uses $\\sim$<!-- -->2 tokens.\n\n```\n$x$<!-- -->1\n```\n") == "Uses $\\sim$2 tokens.\n\n```\n$x$<!-- -->1\n```\n"
+
+
+ABSTRACT = "We study the transformation of autoregressive models into diffusion language models."
+
+
+def test_a_label_typeset_by_the_paper_becomes_the_abstract_heading():
+    from tex2md.postprocess.markdown import has_abstract, single_abstract
+    rest = "\n\n**Keywords**: Diffusion\n\n# 1 Introduction\n\nText.\n"
+    wanted = "## Abstract\n\n" + ABSTRACT + rest
+    # su2026opdlm (\textbf{\large Abstract:} as the first line), mercury2025, chen2025coda, IEEE
+    for label in ("**Abstract:**\n\n", "**Abstract**\n\n", "**Abstract.** ", "**Abstract** ", "*Abstract*—", "Abstract—",
+                  "ABSTRACT\n\n", "# Abstract\n\n"):
+        body = single_abstract(label + ABSTRACT + rest)
+        assert body == wanted, label
+        assert has_abstract(body)
+    # not a label: the word starts a sentence, or sits after the first section
+    for body in ("Abstract reasoning is hard.\n\n# 1 Introduction\n\nText.\n",
+                 "# 1 Introduction\n\nText.\n\n**Abstract**\n\nA prompt shown as an example.\n"):
+        assert single_abstract(body) == body and not has_abstract(body)
+
+
+def test_one_heading_is_kept_when_pandoc_already_wrote_it_and_an_empty_one_goes():
+    from tex2md.postprocess.markdown import has_abstract, single_abstract
+    # reda2026twotower: the label is inside the abstract environment
+    assert single_abstract("## Abstract\n\n**Abstract** " + ABSTRACT + "\n\n# 1 Introduction\n") \
+        == "## Abstract\n\n" + ABSTRACT + "\n\n# 1 Introduction\n"
+    # yu2026groundanything: \section*{Abstract} with the text set by a macro: nothing under the heading
+    body = single_abstract("**Figura 1.** Teaser.\n\n# Abstract\n\n# 1 Introduction\n\nText.\n")
+    assert body == "**Figura 1.** Teaser.\n\n# 1 Introduction\n\nText.\n" and not has_abstract(body)
+    # rajbhandari2020zero: \section*{Abstract} with its paragraphs
+    body = single_abstract("# Abstract\n\nFirst.\n\nSecond.\n\n# 1 Extended Introduction\n")
+    assert body == "## Abstract\n\nFirst.\n\nSecond.\n\n# 1 Extended Introduction\n"
+
+
+def test_the_abstract_of_the_metadata_is_added_only_when_the_paper_has_none():
+    from tex2md.convert import render_document
+    meta = {"id": "2606.06712", "title": "T", "authors": ["A"], "journal_ref": "",
+            "abstract": "From the arXiv metadata.", "published": "2026-06-01", "latest": "v1"}
+    own = render_document(meta, "2606.06712", "v1", [], "## Abstract\n\n" + ABSTRACT + "\n\n# 1 Introduction\n")
+    assert own.count("## Abstract") == 1 and "From the arXiv metadata." not in own
+    none = render_document(meta, "2606.06712", "v1", [], "# 1 Introduction\n\nText.\n")
+    assert none.count("## Abstract") == 1 and "From the arXiv metadata." in none

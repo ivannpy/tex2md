@@ -1,5 +1,84 @@
 # Changelog
 
+## References as the PDF prints them, `verify`, and more marker repairs (2026-11-29)
+Found checking two library `.md` against their PDFs (`HALLAZGOS_2026-11-28.md`): `su2026opdlm` (arXiv LaTeX) and
+`anonymous2026dmopd` (marker). The reconversion of `su2026opdlm` now equals the file corrected by hand.
+
+**arXiv LaTeX**
+- **`\cref` prints what the paper set up** (new `preprocess/cleveref.py`, rules of `cleveref.sty`): the options of
+  the `\usepackage` line (`capitalise`, `noabbrev`, `nosort`...), `\crefname` / `\Crefname` (each gives the other
+  its first letter), `\crefformat`, `\creflabelformat`, `\crefmultiformat`, `\crefrangeformat` and the
+  conjunctions; several labels are grouped by type, sorted, and three in a row become a range ("eqs. (1) to (3)").
+  The set-up written in the paper's own class and style files is read too (`\crefname{table}{Tab.}{Tabs.}` in
+  `cvpr.sty`). Before, every `\cref` printed "Section"/"Figure"/"Eq." whatever the PDF said: "Fig. 2",
+  "section 3", "§3", "Tab. 1", "Equation 2" are now right (2,662 references in 101 library files). A document
+  without cleveref (its own `\cref` macro) keeps the old names.
+- **The type of a label is the one cleveref wrote to the `.aux`**, kept apart from the guess "a section numbered
+  with a letter is an appendix": "Section B.1", not "Appendix B.1", when the class does not tell cleveref about
+  the appendix. "Appendixs A and B" is gone ("Sections", "§§", "Appendices").
+- **A label only cleveref can resolve** (a `\label` in a sub-figure without caption: `\ref` prints ??, `\cref`
+  prints the section around it) is resolved for `\cref` ("Section 5.3 reports..."), and still ?? for `\ref`.
+- **No `\tag` from a label that does not number the equation**: in `equation*` the label takes the number of the
+  section or theorem around it (`\tag{4.2}`). The `.aux` says which counter is behind a label (cleveref's type,
+  else hyperref's anchor; `section*`, the anchor of a `\phantomsection`, says nothing), and with mathtools'
+  `showonlyrefs` only the labels listed as `\MT@newlabel` are numbered. 36 false tags in 12 library files, all
+  checked against the compiled PDFs (`kim2025flexmdm` had 24). The line the label stood on no longer stays empty
+  inside the `$$` block (an empty line there also hid the rest of the block from the math clean-up).
+- **`2021{\natexlab{2}}`** (a `.bst` that writes a count instead of a letter) gave "(Austin et al., 20212)": the
+  works get their letters, "2021a" and "2021b", in the order of the bibliography.
+- **One abstract.** A template that typesets the abstract itself (`\textbf{Abstract:}` as its first line,
+  `\section*{Abstract}`, "**Abstract.** We ...") left no `## Abstract`, so the abstract of the arXiv metadata was
+  added on top of the paper's. The label becomes the heading; an `# Abstract` with nothing under it goes
+  (7 library files).
+- **`\textsubscript` / `\textsuperscript` are inline math** (`OPDLM$_{\text{off}}$`, `5$^{\text{th}}$`,
+  `Name$^{1,2}$`): pandoc's own `~off~` / `^th^` are read by pandoc alone (2,170 in 32 files).
+- **`$\sim$<!-- -->60K` → `$\sim$60K`**: the comment pandoc writes between a formula and a digit goes (2,141 in
+  132 files). On a line of its own it separates two lists and stays.
+- Also found by the full reconversion: `\cref{{key}}` in double braces printed ??; the caption a `figure*`
+  carries next to nested `figure`s was dropped (`zhang2025tcsm`, Figure 4); a font switch in a label format
+  (`\crefdefaultlabelformat{#2\bfseries(#1)#3}`) ran on into the paragraph.
+
+**?? that the PDF of arXiv does not have** (checked against the PDFs in MarginNote: the "real" ?? of
+`arriola2025`, `sahoo2025duo` and `hendrycks2021mmlu` were ours)
+- **A label amsmath keeps pending.** The `\label` of a row without number (`\nonumber`, `align*`) is given to the
+  next numbered row of an alignment, and `\ref` prints the number of that row (an `equation` or `\[ \]` in
+  between discards it; checked with TeX Live 2026). Our own label on that row made amsmath drop the author's
+  ("Multiple \label's: label 'X' will be lost"): `(??)` where the PDF prints `(44)`. The labeller now moves the
+  author's label onto the row that takes it and adds none of its own there, so the `\tag` also lands on the row
+  the PDF numbers (before, on the first row of the `align`). Two set-ups of the paper change this, and
+  `labeller_options` reads them from its files: with `autonum` or `showonlyrefs` a row is numbered because it
+  carries a cited label, so the labels stay where the author put them (`uno2026`: moved, the restated equation
+  took number 8 and the rest shifted); and a macro that hides a `\tag`
+  (`\newcommand\numberthis{\addtocounter{equation}{1}\tag{\theequation}}`, `tagging_macros`) reads as `\tag`, so
+  the label next to it in an `align*` is the label of that number and not a pending one (`kingma2014vae`: moved,
+  "eq. (3)" printed (5)). Not handled: a pending label whose row is in another file (`lin2021limitations`).
+- **The figures of the paper were deleted from the build copy** (every `.pdf`, to drop a shipped `main.pdf`):
+  LaTeX set an empty box for each, and a `wrapfigure` could end up never set, its `\label` undefined
+  ("?? shows" for "Figure 6 shows"). Only the PDF a `.tex` of the same name compiles to is removed now.
+- **The cached build repairs itself.** It was kept for good once made, so what an older labeller got wrong stayed
+  (the three ?? of `arriola2025` came from a label of 2026-11-16 next to the author's). `stale_labels` labels the
+  source again and compares with the build; it also catches a build whose figures were deleted when the log
+  shows an undefined reference. A stale build is made again (`"rebuilt"` in the report): 54 of the 425 in the
+  cache, on their next conversion.
+- **In the library** (365 `.md` from LaTeX, reconverted): the ?? of `arriola2025` (3), `sahoo2025duo` (3) and
+  `hendrycks2021mmlu` (2) print the numbers of the PDF; eleven equations the PDF numbers get their `\tag`, in
+  six files (`gong2022diffuseq` 17, 25, 26; `bonnaire2025diffusion` 48, 209, 210; `olmo2025olmo3` 1, 2; ...); in
+  25 more files the only change is a `\tag` on the row the PDF numbers. Four ?? remain: three the PDF has too (`qian2026ctopd`,
+  `zhang2025tcsm`, and the gap of `mirzadeh2019takd`) and `lin2021limitations` (the PDF prints "equation (1)").
+
+**`tex2md verify MD [PDF]`** (new, from the prototypes in `tools/verify_pdf/`): compares any converted `.md` with
+the text layer of its PDF, read with pypdfium2 in marker's environment. Checks: `prose` (word by word: words,
+hyphens, numbers), `missing` (text of the PDF that is not in the `.md`), `tables` (numbers of each table against
+its page), `inline` and `operators` (formulas, for OCR), `inventory` (equation numbers, captions, section titles
+of the outline). Citations never count: author-year in the `.md`, numbers in the PDF. A paragraph the PDF cuts
+with a figure, a table or a footnote is found again after it. Against their real PDFs the two files corrected
+by hand give no error.
+
+**`tex2md fixmarker`**: equation numbers left outside the formula → `\tag{N}`; HTML in the prose → Markdown, and
+pseudo-tags (`<think>`) in code spans; empty table columns dropped; paragraphs cut by a page break or a float
+joined; captions set as headings → bold. With `--pdf`: hyphens of compounds lost at a line end, and section
+titles and levels from the outline for headings printed in capitals. `--dry-run`. Idempotent.
+
 ## Display math on its own line, lost tables and failed compiles (2026-11-22)
 Found reconverting the PDFs added to the library on 2026-11-19..22 (`HALLAZGOS_2026-11-22.md`).
 
