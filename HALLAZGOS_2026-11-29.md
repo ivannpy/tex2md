@@ -37,7 +37,8 @@ pandoc. Conviene guardar el mensaje completo en el informe.
 | 1.3 | RES, 2611.29066v1 | `unexpected }`, `expecting \end{figure}` (línea 1090 del aplanado: `\end{tikzpicture}}`) | Macros cuyo cuerpo es un `tikzpicture` (`\newcommand{\keyencoded}{\begin{tikzpicture}…\end{tikzpicture}}`, `\keyaccepted`…; también `\maskbrackets` con `scope`), usadas dentro de figuras | Antes de pandoc, vaciar las definiciones cuyo cuerpo tiene `tikzpicture`, `scope` o `\draw`. Igual se pierden: las figuras se reducen a su leyenda |
 
 Se convirtieron con `doc2md.py pdf --mode balanced` (marker 1.10.2, OCR de todas las páginas), uno a la vez. RES
-(20 páginas) tardó 602 s. Cuando tex2md lea su LaTeX, conviene reconvertirlos y reemplazar esos `.md`, que llevan
+(20 páginas) tardó 602 s y CD4LM (33 páginas), 1151 s. *On the SPOT* (44 páginas) se cayó a los 1018 s con un error
+de la GPU de la Mac, cuando el reconocimiento de texto iba en 11 % (77 de 671, a 11 s cada uno). Sigue sin `.md`; ver §6. Cuando tex2md lea su LaTeX, conviene reconvertirlos y reemplazar esos `.md`, que llevan
 `source: "PDF, marker (balanced)"`.
 
 ## 2. Pérdidas silenciosas: el informe dice `ok: true`
@@ -160,7 +161,12 @@ y el segundo, minutos después, funcionó.
   - A los tres `.md` de marker (RES, CD4LM, *On the SPOT*) se les agregaron a mano `arxiv:` y `arxiv_version:`,
     antes de `source:`.
   - **Idea:** `--arxiv <id>vN`, que tome los metadatos del caché de la API y ponga el enlace de arXiv en la nota.
-- **`fixmarker`.** `fixmarker --pdf --dry-run` sobre RES no cambia nada: la ruta PDF ya aplica esas reparaciones.
+- **`fixmarker`.** `fixmarker --pdf --dry-run` sobre RES y CD4LM no cambia nada: la ruta PDF ya aplica esas reparaciones.
+- **marker en la GPU de la Mac (MPS) puede caerse a la mitad.** En *On the SPOT* (2610.22543v2) dio
+  `torch.AcceleratorError: MPS command buffer execution failed: Discarded (victim of GPU error/recovery)
+  (00000005:kIOGPUCommandBufferCallbackErrorInnocentVictim)`, dentro de `surya/foundation/cache/dynamic_ops.py`.
+  Fue después de 1018 s, con el usuario usando la Mac al mismo tiempo. `doc2md.py pdf` solo devuelve el error: no
+  reintenta ni guarda lo avanzado. **Idea:** reintentar una vez, o convertir por tramos de páginas para no perder todo.
 
 ## 7. `verify`: falsos positivos de esta tanda
 
