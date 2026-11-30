@@ -15,6 +15,10 @@ Estructura de `src/tex2md/` y cómo añadir una regla de preprocesado: sección 
 
 ## Entorno y datos
 
+- **Desde el 2026-11-29 tex2md vive solo en WSL** (Ubuntu 24.04, RTX 3060), en `~/developer/tex2md`; `~/Developer` es un enlace a `~/developer`, así que las rutas `~/Developer/tex2md/…` de la biblioteca sirven igual. La copia de la Mac se borró (se pasó con su `.git` completo, ramas y los 2 commits sin subir a GitHub). Aquí se corrige el código y se corren todas las conversiones; los `.md` se pasan a la biblioteca de la Mac con `codigo/wsl/biblioteca_baja.sh` del repositorio de la tesis, y `biblioteca_sube.sh` deja en `~/pcic/MindBooksBreakdown/` una copia de `md/`, `pdf/` y un espejo de los PDF de MarginNote que citan los encabezados (`marginnote/`, al que apunta `TEX2MD_MN_ROOT`).
+- TeX Live 2026 completo (sin documentación) en `~/.local/texlive/2026`, el mismo año que el MacTeX con el que se hicieron los golden; el de Debian (2023) sigue en `/usr/bin` y no se usa. `~/.zshenv` pone TeX Live 2026 y uv al principio del `PATH` y define `TEX2MD_MN_ROOT`, también para `ssh wsl '…'`.
+- Comprobado al pasar a WSL: `make check`, `make regress`, los 429 `.md` de LaTeX de la biblioteca idénticos desde el caché, tres artículos compilados de cero idénticos, y marker con CUDA (RES: 237 s, frente a 602 s en la Mac con MPS; 99.5 % de las palabras iguales: marker no da lo mismo en otro equipo).
+- `doc2md.py pdf` necesita la ruta **absoluta** del PDF: marker corre en otra carpeta y con una relativa no lo encuentra.
 - Caché de fuentes de arXiv en `~/.cache/tex2md/` y modelos de marker en `~/.local/share/tex2md/models/`, fuera del código (`TEX2MD_CACHE`, `TEX2MD_MODELS`). `make regress` necesita el caché; `python3 tests/regress.py tests/golden` lo llena descargando las fuentes.
 - Los golden se generaron con pandoc 3.14: otra versión puede cambiar detalles de formato.
 - **marker está fijado en 1.10.2**, en su propio entorno uv (`marker/`). La 2.x necesita un servidor externo de llama.cpp (`llama-server`), que no se instaló para no meter binarios fuera de PyPI.

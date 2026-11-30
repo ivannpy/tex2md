@@ -29,7 +29,7 @@ tex2md doctor             # comprueba las herramientas externas y los directorio
 
 Clona el repositorio en una carpeta local, no en iCloud ni en otra carpeta sincronizada: los entornos de uv (`.venv`, `marker/.venv`) guardan rutas absolutas, y la sincronización puede quitar archivos del disco o duplicarlos.
 
-**WSL.** La copia de macOS ya no está en iCloud, así que desde WSL no se ve. Hay que clonar el repositorio también en el sistema de archivos de WSL (por ejemplo en `~/Developer/tex2md`, no bajo `/mnt/c/`) y ejecutar ahí `tex2md doctor`. Cada copia tiene sus propios entornos y su propio caché (`~/.cache/tex2md`), y los cambios pasan de una a otra con git (`git push` / `git pull`).
+**WSL.** Desde el 2026-11-29 la copia de trabajo está en WSL (`~/developer/tex2md`, con `~/Developer` como enlace) y la de macOS se quitó. Va en el sistema de archivos de WSL, no bajo `/mnt/c/`. Cada copia tiene sus propios entornos y su propio caché (`~/.cache/tex2md`), y si se vuelve a clonar en otro equipo los cambios pasan de una a otra con git (`git push` / `git pull`). En Linux, TeX Live completo desde `install-tl` (el de la distribución suele ser de otro año y venir en partes) y `TEX2MD_MN_ROOT` apuntando a una copia de los PDF de MarginNote.
 
 Alternativas:
 
