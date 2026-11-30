@@ -15,7 +15,7 @@ del verificador integrado (ver `HALLAZGOS_2026-11-28.md`, §3). Todos leen la ca
 pypdfium2, que en un PDF compilado con LaTeX es exacta. Ejecutar con el entorno de marker, aislado (`-I`):
 
 ```sh
-PY=~/Developer/tex2md/marker/.venv/bin/python
+PY=~/developer/tex2md/marker/.venv/bin/python
 $PY -I prose.py   <md> <pdf>   # md -> PDF, palabra por palabra (párrafos sin matemáticas): sustituciones, guiones perdidos
 $PY -I reverse.py <md> <pdf>   # PDF -> md: líneas del PDF cuyos 4-gramas no están en el .md (texto perdido)
 $PY -I tables.py  <md> <pdf>   # cada tabla del .md contra los números de su página del PDF
